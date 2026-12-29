@@ -402,7 +402,7 @@ export function buildWorld(scene) {
     car.position.set(lane, 0, -10 - i * 48 + (dir > 0 ? 24 : 0));
     car.rotation.y = dir < 0 ? 0 : Math.PI;
     G.add(car);
-    world.traffic.push({ mesh: car, dir: dir, speed: 9 + (i % 4) * 2.4, lane: lane });
+    world.traffic.push({ mesh: car, dir: dir, speed: 12 + (i % 4) * 2.6, lane: lane });
   }
   const Z_TOP = 55, Z_BOT = -560;
   world.updateTraffic = function (dt) {
