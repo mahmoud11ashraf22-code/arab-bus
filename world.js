@@ -362,7 +362,7 @@ export function buildWorld(scene) {
       list.push(m);
       world.passengers.push(m);
     }
-    world.stations.push({ group: station, x: stationX, z: st.z, radius: 9, name: st.name, pax: list });
+    world.stations.push({ group: station, x: stationX, z: st.z, radius: 11, name: st.name, pax: list });
   });
   world.station = world.stations[1];
 
@@ -413,9 +413,13 @@ export function buildWorld(scene) {
       if (t.dir > 0 && t.mesh.position.z > Z_TOP) t.mesh.position.z = Z_BOT;
     }
   };
+  world.setTrafficLimit = function (n) {
+    for (let i = 0; i < world.traffic.length; i++) world.traffic[i].mesh.visible = i < n;
+  };
   world.nearestTraffic = function (pos) {
     let best = 999, bm = null;
     for (let i = 0; i < world.traffic.length; i++) {
+      if (!world.traffic[i].mesh.visible) continue;
       const p = world.traffic[i].mesh.position;
       const d = Math.hypot(p.x - pos.x, p.z - pos.z);
       if (d < best) { best = d; bm = world.traffic[i]; }
