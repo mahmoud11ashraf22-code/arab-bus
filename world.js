@@ -364,5 +364,72 @@ export function buildWorld(scene) {
     world.stations.push({ group: station, x: stationX, z: st.z, radius: 9, name: st.name, pax: list });
   });
   world.station = world.stations[1];
+
+  // ===== mood / palette API (cities + weather) =====
+  world.sky = sky;
+  world.sun = sun;
+  const baseColors = [];
+  G.traverse(function (o) {
+    if (o.isMesh && o.material && o.material.color && !o.material.map) {
+      if (baseColors.indexOf(o.material) < 0) { o.material.userData.base = o.material.color.clone(); baseColors.push(o.material); }
+    }
+  });
+  world.setTint = function (hex, strength) {
+    const t = new THREE.Color(hex);
+    baseColors.forEach(function (m) { m.color.copy(m.userData.base).lerp(t, strength); });
+  };
+  world.setSkyTint = function (hex, amb) {
+    if (sky.material.color) sky.material.color.set(hex);
+    if (sun) sun.intensity = amb;
+  };
+  world.setFog = function (hex, density) {
+    if (density > 0) { scene.fog = new THREE.FogExp2(hex, density); }
+    else scene.fog = null;
+  };
+
+  // ===== simple AI traffic =====
+  world.traffic = [];
+  const tCols = ['#e0533f', '#3f6de0', '#f2c14e', '#2f9d6b', '#c9d2d6', '#8e44ad', '#d9a05b'];
+  const LANES = [1.7, 5.4];
+  for (let i = 0; i < 12; i++) {
+    const dir = i % 2 === 0 ? -1 : 1;            // -1 = نفس اتجاه اللاعب (ناحية -z)
+    const lane = LANES[i % 2] * (dir < 0 ? 1 : -1);
+    const car = makeCar(tCols[i % tCols.length]);
+    car.position.set(lane, 0, -10 - i * 48 + (dir > 0 ? 24 : 0));
+    car.rotation.y = dir < 0 ? 0 : Math.PI;
+    G.add(car);
+    world.traffic.push({ mesh: car, dir: dir, speed: 6 + (i % 4) * 2.2, lane: lane });
+  }
+  const Z_TOP = 55, Z_BOT = -560;
+  world.updateTraffic = function (dt) {
+    for (let i = 0; i < world.traffic.length; i++) {
+      const t = world.traffic[i];
+      t.mesh.position.z += t.dir * t.speed * dt;
+      if (t.dir < 0 && t.mesh.position.z < Z_BOT) t.mesh.position.z = Z_TOP;
+      if (t.dir > 0 && t.mesh.position.z > Z_TOP) t.mesh.position.z = Z_BOT;
+    }
+  };
+  world.nearestTraffic = function (pos) {
+    let best = 999, bm = null;
+    for (let i = 0; i < world.traffic.length; i++) {
+      const p = world.traffic[i].mesh.position;
+      const d = Math.hypot(p.x - pos.x, p.z - pos.z);
+      if (d < best) { best = d; bm = world.traffic[i]; }
+    }
+    return { d: best, car: bm };
+  };
+
+  world.setStationNames = function (names) {
+    if (!world.stations) return;
+    world.stations.forEach(function (st, i) {
+      st.name = names[i % names.length];
+      const sign = st.group.children.find(function (c) { return c.isMesh && c.material && c.material.map && c.geometry.parameters && c.geometry.parameters.width > 2.5; });
+      if (sign && typeof signTexture === 'function') {
+        sign.material.map = signTexture(st.name, '#1c7a5e');
+        sign.material.needsUpdate = true;
+      }
+    });
+  };
+
   return world;
 }
