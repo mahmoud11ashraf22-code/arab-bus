@@ -54,9 +54,12 @@ const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0 };
 initSim(scene, world, bus, {
   clock: function () { return state.clock; },
   quality: function (q) {
-    const pr = q === 'low' ? 0.75 : q === 'med' ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2);
+    const pr = q === 'low' ? 0.7 : q === 'med' ? Math.min(window.devicePixelRatio || 1, 1.4) : Math.min(window.devicePixelRatio || 1, 2);
     pixelRatio = pr;
     renderer.setPixelRatio(pr);
+    camera.far = q === 'low' ? 280 : q === 'med' ? 520 : 800;
+    camera.updateProjectionMatrix();
+    if (world.setTrafficLimit) world.setTrafficLimit(q === 'low' ? 6 : 12);
   }
 });
 applyWeather(true);
@@ -215,6 +218,29 @@ function beep(freq, dur, type, vol) {
     o.start(); o.stop(actx.currentTime + (dur || 0.12));
   } catch (e) { }
 }
+let engOsc = null, engGain = null, engFilter = null, audioOn = true;
+function startEngine() {
+  if (engOsc || !audioOn) return;
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    engOsc = actx.createOscillator(); engOsc.type = 'sawtooth';
+    engGain = actx.createGain(); engGain.gain.value = 0.0001;
+    engFilter = actx.createBiquadFilter(); engFilter.type = 'lowpass'; engFilter.frequency.value = 380;
+    engOsc.connect(engFilter); engFilter.connect(engGain); engGain.connect(actx.destination);
+    engOsc.frequency.value = 52;
+    engOsc.start();
+  } catch (e) { }
+}
+function updateEngine(kmh, throttle) {
+  if (!engOsc || !actx) return;
+  const t = actx.currentTime;
+  engOsc.frequency.setTargetAtTime(48 + Math.min(kmh, 95) * 1.35 + (throttle > 0 ? 14 : 0), t, 0.09);
+  engGain.gain.setTargetAtTime(audioOn ? Math.min(0.055, 0.008 + kmh * 0.0006 + (throttle > 0 ? 0.012 : 0)) : 0.0001, t, 0.12);
+  engFilter.frequency.setTargetAtTime(280 + kmh * 13, t, 0.12);
+}
+window.addEventListener('pointerdown', function () { startEngine(); }, { once: true });
+
 function horn() {
   beep(392, 0.28, 'square', 0.05);
   setTimeout(function () { beep(294, 0.24, 'square', 0.05); }, 150);
@@ -412,6 +438,7 @@ function animate(ts) {
       if (!crashWarn) { crashWarn = true; toastEco('خبطة! خد بالك من العربيات'); setTimeout(function () { crashWarn = false; }, 2500); }
     }
   }
+  updateEngine(bus.speedKmh(), input.throttle);
   updateSim(dt, state.clock);
   updateCamera(dt);
   updateHud();
@@ -429,6 +456,9 @@ function animate(ts) {
       quality = 0.6;
       pixelRatio = Math.min(pixelRatio, 1);
       renderer.setPixelRatio(pixelRatio);
+      camera.far = Math.min(camera.far, 380);
+      camera.updateProjectionMatrix();
+      if (world.setTrafficLimit) world.setTrafficLimit(8);
     }
     frames = 0; fpsAcc = 0;
   }
@@ -445,64 +475,3 @@ updateHud();
 setTimeout(function () { $('#load').classList.add('off'); }, 300);
 setTimeout(function () { const l = $('#load'); if (l) l.style.display = 'none'; }, 1000);
 requestAnimationFrame(animate);
-
-/* ---- test hooks (removed before release) ---- */
-(function () {
-  const q = new URLSearchParams(location.search);
-  const auto = q.get('auto');
-  if (!auto) return;
-  if (auto === 'drive') { try{localStorage.removeItem('arab-bus-3d-v1');}catch(e){} pedals.gas = 1; setTimeout(function () { input.steer = -0.25; }, 1200); }
-  if (auto === 'station') {
-    const s0 = world.stations[0];
-    bus.pos.set(4.2, 0, s0.z + 7);
-    bus.yaw = Math.PI; bus.speed = 0; bus.sync();
-    setTimeout(function () { openStation(); }, 900);
-  }
-  if (auto === 'cockpit') { state.cam = 1; pedals.gas = 1; }
-  if (auto === 'garage') { try{localStorage.removeItem('arab-bus-eco-v1');}catch(e){} eco.dmg = 34; eco.fuel = 41; eco.money = 1240; setTimeout(openGarage, 700); }
-  if (auto === 'show') { try{localStorage.removeItem('arab-bus-eco-v1');}catch(e){} eco.money = 12400; setTimeout(openShowroom, 700); }
-  if (auto === 'ledger') { setTimeout(openLedger, 700); }
-  if (auto === 'menu') { setTimeout(openMenu, 700); }
-  if (auto === 'alex') { setTimeout(function () { import('./sim.js').then(function (m) { eco.money = 5000; m.travelTo('alex'); }); }, 400); }
-  if (auto === 'flow') {
-    setTimeout(function () {
-      import('./sim.js').then(function (m) {
-        eco.money = 4000;
-        const c = sim.contracts[0];
-        m.acceptContract(c.id);
-        const st = world.stations[c.from];
-        bus.pos.set(st.x - 3, 0, st.z); bus.speed = 0; bus.sync();
-        setTimeout(function () {
-          const st2 = world.stations[c.to];
-          bus.pos.set(st2.x - 3, 0, st2.z); bus.speed = 0; bus.sync();
-          setTimeout(function () {
-            const dbg = { act: !!sim.active, car: sim.carried, n: sim.contracts.length, city: sim.city, st: sim.active ? (sim.active.from + '-' + sim.active.to) : '-', led: eco.ledger.length, money: eco.money,
-              d: sim.active ? Math.round(Math.hypot(bus.pos.x - world.stations[sim.active.from].x, bus.pos.z - world.stations[sim.active.from].z) * 10) / 10 : -1,
-              sp: bus.speed, dbg: sim.dbg, frames: sim.frames, inited: sim.inited, bx: Math.round(bus.pos.x * 10) / 10, bz: Math.round(bus.pos.z) };
-            import('./eco.js').then(function (e2) { e2.openLedger(); });
-          }, 1600);
-        }, 1400);
-      });
-    }, 900);
-  }
-  if (auto === 'ctest') {
-    setTimeout(function () {
-      import('./sim.js').then(function (m) {
-        eco.money = 1000;
-        document.title = 'CT ' + m.testContract();
-      }).catch(function (e) { document.title = 'CTERR ' + e.message; });
-    }, 900);
-  }
-  if (auto === 'night') { state.clock = 20 * 60; setTimeout(function () { import('./sim.js').then(function (m) { m.applyWeather(true); }); }, 400); }
-  if (auto === 'map') { setTimeout(function () { import('./sim.js').then(function (m) { m.openMap(); }); }, 700); }
-  if (auto === 'company') { setTimeout(function () { import('./sim.js').then(function (m) { m.openCompany(); }); }, 700); }
-  if (auto === 'contracts') { setTimeout(function () { import('./sim.js').then(function (m) { m.openContracts(); }); }, 700); }
-  if (auto === 'buy') {
-    try { localStorage.removeItem('arab-bus-eco-v1'); } catch (e) { }
-    setTimeout(function () {
-      eco.money = 60000;
-      buyVehicle('coach', 48000, 'أتوبيس سفر مرسيدس');
-      applyLook();
-    }, 400);
-  }
-})();
