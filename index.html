@@ -76,6 +76,44 @@ canvas{display:block;width:100%;height:100%}
 .toast{position:fixed;left:50%;top:16%;transform:translateX(-50%) scale(.92);z-index:40;padding:11px 18px;border-radius:14px;
   background:rgba(4,14,20,.92);border:1px solid rgba(46,230,197,.5);font-weight:900;font-size:14px;opacity:0;transition:.2s;pointer-events:none;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%) scale(1)}
+
+/* ===== phase 2: economy ===== */
+.chip b.neg{color:#ff8b7a}
+.chip.low{border-color:rgba(255,120,90,.8)}
+.chip.low b{color:#ff9d84}
+.pv{width:100%;height:170px;display:block;border-radius:16px;background:radial-gradient(80% 90% at 50% 30%,#0d2a34,#07161d);margin-bottom:10px}
+.gauge{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-size:12.5px;font-weight:800}
+.gauge span{width:44px;color:#8fb6bd}
+.gauge b{color:#fff;min-width:52px;text-align:left}
+.gauge b.wide{flex:1;text-align:right}
+.gauge .bar{flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}
+.gauge .bar i{display:block;height:100%;background:linear-gradient(90deg,#5cf0d4,#22c9ad)}
+.gauge .bar.dmg i{background:linear-gradient(90deg,#ffb347,#ff7a5c)}
+.btn.alt{background:linear-gradient(180deg,#ffcf6b,#f0a93a);margin-top:9px;box-shadow:0 8px 20px rgba(240,169,58,.25)}
+.btn.ghost{background:rgba(255,255,255,.08);color:#d8fbf3;border:1px solid rgba(46,230,197,.35);box-shadow:none;margin-top:9px;font-size:14px;padding:13px}
+.row2{display:flex;gap:9px}
+.row2 .btn{flex:1}
+h3.sec{font-size:14px;font-weight:900;margin:14px 0 8px;color:#5cf0d4}
+.cards{display:flex;flex-direction:column;gap:8px}
+.card{position:relative;padding:11px 13px;border-radius:15px;background:rgba(255,255,255,.05);border:1px solid rgba(46,230,197,.18)}
+.card.sel{border-color:#5cf0d4;background:rgba(46,230,197,.13)}
+.card b{font-size:14px;display:block}
+.card span{font-size:11.5px;color:#8fb6bd;display:block;margin-top:2px}
+.card i{position:absolute;top:11px;left:13px;font-style:normal;font-weight:900;color:#ffd977;font-size:13.5px}
+.card u{position:absolute;bottom:9px;left:13px;font-size:10.5px;color:#8fb6bd;text-decoration:none}
+.card u.disc{color:#5cf0d4}
+.cmp{margin-top:6px}
+.cmpT{width:100%;border-collapse:collapse;font-size:12.5px}
+.cmpT th,.cmpT td{padding:7px 5px;text-align:center;border-bottom:1px solid rgba(255,255,255,.08)}
+.cmpT th{color:#8fb6bd;font-size:11.5px;font-weight:800}
+.cmpT td:first-child{text-align:right;color:#8fb6bd}
+.ledTop{font-size:12px;font-weight:800;color:#5cf0d4;margin-bottom:10px}
+.led{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border-radius:13px;background:rgba(255,255,255,.04);margin-bottom:6px}
+.led b{font-size:12.5px;display:block;font-weight:800}
+.led span{font-size:10.5px;color:#8fb6bd}
+.led i{font-style:normal;font-weight:900;font-size:13px;white-space:nowrap}
+.led i.in{color:#5cf0d4}
+.led i.out{color:#ff9d84}
 </style>
 </head>
 <body>
@@ -86,6 +124,8 @@ canvas{display:block;width:100%;height:100%}
     <div class="chip"><span class="ico" id="i1"></span><b id="hTime">08:00</b></div>
     <div class="chip"><span class="ico" id="i2"></span><b id="hStop">—</b></div>
     <div class="chip"><span class="ico" id="i3"></span><b id="hPax">0</b></div>
+    <div class="chip"><span class="ico" id="i4"></span><b id="hMoney">0</b></div>
+    <div class="chip" id="fuelChip"><span class="ico" id="i5"></span><b id="hFuel">100</b></div>
   </div>
   <div class="speedo"><b id="hSpeed">0</b><span>كم/س</span></div>
 </div>
@@ -95,6 +135,8 @@ canvas{display:block;width:100%;height:100%}
   <div class="sidebtns">
     <div class="mini" id="btnCam">🎥</div>
     <div class="mini" id="btnHorn">📣</div>
+    <div class="mini" id="btnGarage">🧰</div>
+    <div class="mini" id="btnShow">🏪</div>
   </div>
   <div class="pedals">
     <div class="pedal gas" id="pGas">بنزين</div>
@@ -103,6 +145,9 @@ canvas{display:block;width:100%;height:100%}
 </div>
 
 <div class="sheet" id="stationSheet"><div class="inner" id="stationInner"></div></div>
+<div class="sheet" id="garageSheet"><div class="inner"></div></div>
+<div class="sheet" id="showSheet"><div class="inner"></div></div>
+<div class="sheet" id="ledgerSheet"><div class="inner"></div></div>
 <div class="toast" id="toast"></div>
 
 <div id="load">
