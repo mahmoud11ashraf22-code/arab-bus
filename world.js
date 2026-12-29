@@ -180,7 +180,8 @@ export function buildWorld(scene) {
   scene.background = new THREE.Color('#cfe4ef');
   scene.fog = new THREE.Fog(0xcfe0ea, 130, 460);
 
-  scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x9c7f52, 0.62));
+  const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x9c7f52, 0.62);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff2d6, 1.55);
   sun.position.set(-60, 90, -40);
   scene.add(sun);
@@ -368,6 +369,8 @@ export function buildWorld(scene) {
   // ===== mood / palette API (cities + weather) =====
   world.sky = sky;
   world.sun = sun;
+  world.amb = hemi;
+  world.baseAmb = 0.62;
   const baseColors = [];
   G.traverse(function (o) {
     if (o.isMesh && o.material && o.material.color && !o.material.map) {
@@ -381,6 +384,7 @@ export function buildWorld(scene) {
   world.setSkyTint = function (hex, amb) {
     if (sky.material.color) sky.material.color.set(hex);
     if (sun) sun.intensity = amb;
+    if (hemi) hemi.intensity = 0.62 * Math.max(0.25, amb);
   };
   world.setFog = function (hex, density) {
     if (density > 0) { scene.fog = new THREE.FogExp2(hex, density); }
