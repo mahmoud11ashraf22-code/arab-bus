@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { buildWorld } from './world.js';
 import { createBus } from './bus.js';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle } from './eco.js';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -12,6 +13,10 @@ const ICONS = {
   pin: '<svg viewBox="0 0 24 24" ' + S + '><path d="M12 21s6-6.2 6-10.6A6 6 0 0 0 6 10.4C6 14.8 12 21 12 21z"/><circle cx="12" cy="10.2" r="2.2"/></svg>',
   person: '<svg viewBox="0 0 24 24" ' + S + '><circle cx="12" cy="8" r="3.3"/><path d="M5.5 20c0-3.7 2.9-6.2 6.5-6.2s6.5 2.5 6.5 6.2"/></svg>',
   cam: '<svg viewBox="0 0 24 24" ' + S + '><rect x="2.5" y="7" width="12.5" height="10" rx="2"/><path d="M15 11l6-3.5v9L15 13z"/></svg>',
+  money: '<svg viewBox="0 0 24 24" ' + S + '><rect x="2.5" y="6.5" width="19" height="11" rx="2.5"/><circle cx="12" cy="12" r="2.6"/></svg>',
+  fuel: '<svg viewBox="0 0 24 24" ' + S + '><path d="M5 20V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v14"/><path d="M4 20h11"/><path d="M14 9h2.5a2 2 0 0 1 2 2v5a1.6 1.6 0 0 0 3.2 0V9.5L19 6"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" ' + S + '><circle cx="12" cy="12" r="3"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>',
+  store: '<svg viewBox="0 0 24 24" ' + S + '><path d="M3.5 9.5V20h17V9.5"/><path d="M2.5 9.5 5 4h14l2.5 5.5z"/><path d="M9.5 20v-5.5h5V20"/></svg>',
   horn: '<svg viewBox="0 0 24 24" ' + S + '><path d="M4 10v4h3l5 4V6l-5 4H4z"/><path d="M16 9.2c1.3 1.6 1.3 4.4 0 6"/><path d="M18.6 6.6c2.5 3 2.5 7.8 0 10.8"/></svg>'
 };
 $('#i1').innerHTML = ICONS.clock;
@@ -19,6 +24,8 @@ $('#i2').innerHTML = ICONS.pin;
 $('#i3').innerHTML = ICONS.person;
 $('#btnCam').innerHTML = ICONS.cam;
 $('#btnHorn').innerHTML = ICONS.horn;
+$('#i4').innerHTML = ICONS.money;
+$('#i5').innerHTML = ICONS.fuel;
 
 const app = $('#app');
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -31,8 +38,15 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 800);
 const world = buildWorld(scene);
 const bus = createBus(scene);
+loadEco();
 
-const state = { pax: 0, clock: 8 * 60, served: false, cam: 0 };
+function applyLook() {
+  const v = currentVehicle();
+  bus.setLook({ len: v.len, wid: v.wid, color: v.color });
+}
+applyLook();
+
+const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0 };
 
 function loadSave() {
   try {
@@ -45,6 +59,7 @@ function loadSave() {
     state.clock = s.clock || 480;
     state.served = !!s.served;
     state.cam = s.cam || 0;
+    state.stationIdx = s.stationIdx || 0;
     bus.sync();
     if (state.served) world.passengers.forEach(function (p) { p.visible = false; });
   } catch (e) { }
@@ -54,7 +69,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       x: bus.pos.x, z: bus.pos.z, yaw: bus.yaw,
-      pax: state.pax, clock: state.clock, served: state.served, cam: state.cam
+      pax: state.pax, clock: state.clock, served: state.served, cam: state.cam, stationIdx: state.stationIdx
     }));
   } catch (e) { }
 }
@@ -209,53 +224,80 @@ function clockText() {
 function updateHud() {
   hSpeed.textContent = Math.round(bus.speedKmh());
   hTime.textContent = clockText();
-  const d = Math.abs(bus.pos.z - world.station.z);
-  hStop.textContent = state.served ? 'خلصت' : (Math.round(d) + ' م');
-  hPax.textContent = state.pax;
+  const st = nextStation();
+  if (st) {
+    const d = Math.hypot(bus.pos.x - st.x, bus.pos.z - st.z);
+    hStop.textContent = st.name.replace('موقف ', '') + ' · ' + Math.round(d) + 'م';
+  } else hStop.textContent = '—';
+  hPax.textContent = state.pax + '/' + currentVehicle().cap;
+  hud();
 }
 
 let atStation = false;
+function nextStation() {
+  const list = world.stations || [];
+  if (!list.length) return null;
+  return list[state.stationIdx % list.length];
+}
 function checkStation() {
-  const d = Math.hypot(bus.pos.x - world.station.x, bus.pos.z - world.station.z);
-  const stopped = bus.speed < 0.35;
-  if (!state.served && !atStation && d < world.station.radius && stopped) {
+  const st = nextStation();
+  if (!st) return;
+  const d = Math.hypot(bus.pos.x - st.x, bus.pos.z - st.z);
+  if (!atStation && d < st.radius && bus.speed < 0.35) {
     atStation = true;
-    openStation();
+    openStation(st);
   }
-  if (atStation && d > world.station.radius + 6) atStation = false;
+  if (atStation && d > st.radius + 6) atStation = false;
 }
 
 let boarding = false;
-function openStation() {
-  const list = world.passengers;
-  let html = '<h2>' + ICONS.pin + ' ' + world.station.name + '</h2><div class="st">' + list.length + ' راكب مستنيين على الرصيف</div>';
+function openStation(st) {
+  const list = st.pax.filter(function (p) { return p.visible; });
+  if (!list.length) { state.stationIdx++; return; }
+  const cap = currentVehicle().cap;
+  const room = Math.max(0, cap - 0);
+  let total = 0;
+  let html = '<h2>' + ICONS.pin + ' ' + st.name + '</h2><div class="st">' + list.length + ' راكب مستنيين على الرصيف</div>';
   list.forEach(function (p) {
+    total += p.userData.fare;
     html += '<div class="pax"><div class="av">' + ICONS.person + '</div><div><b>' + p.userData.name +
-      '</b><span>رايح ' + p.userData.dest + '</span></div></div>';
+      '</b><span>رايح ' + p.userData.dest + ' · ' + p.userData.fare + ' ج</span></div></div>';
   });
+  html += '<div class="st">إجمالي الأجرة: ' + total + ' ج · سعة العربية ' + cap + ' راكب</div>';
   html += '<button class="btn" id="btnBoard">افتح الأبواب واركّب الركاب</button>';
+  html += '<button class="btn ghost" id="btnSkip">كمّل من غير ما تركب حد</button>';
   $('#stationInner').innerHTML = html;
   $('#stationSheet').classList.add('on');
-  $('#btnBoard').addEventListener('click', boardPassengers);
+  $('#btnBoard').onclick = function () { boardPassengers(st); };
+  $('#btnSkip').onclick = function () {
+    $('#stationSheet').classList.remove('on');
+    state.stationIdx++;
+    save();
+  };
 }
 
-function boardPassengers() {
+function boardPassengers(st) {
   if (boarding) return;
   boarding = true;
   $('#stationSheet').classList.remove('on');
   beep(880, 0.1, 'sine'); setTimeout(function () { beep(1180, 0.1, 'sine'); }, 100);
-  const list = world.passengers.slice();
-  let i = 0;
+  const cap = currentVehicle().cap;
+  const list = st.pax.filter(function (p) { return p.visible; }).slice(0, cap);
+  let i = 0, total = 0;
   (function step() {
     if (i >= list.length) {
-      state.pax += list.length;
-      state.served = true;
+      state.pax = list.length;
       boarding = false;
+      if (total > 0) earn(total, 'أجرة ' + list.length + ' راكب من ' + st.name);
+      const fee = 3;
+      if (!spend(fee, 'رسوم موقف ' + st.name)) { /* مفيش فلوس للرسوم */ }
+      state.stationIdx++;
       save();
-      toast('ركب ' + list.length + ' ركاب — ' + state.pax + ' راكب على العربية');
+      toast('ركب ' + list.length + ' راكب — حصّلت ' + total + ' ج');
       return;
     }
     const p = list[i++];
+    total += p.userData.fare;
     const target = new THREE.Vector3(bus.pos.x + 0.2, 0.2, bus.pos.z + 1.6);
     const start = p.position.clone();
     const t0 = performance.now();
@@ -270,12 +312,17 @@ function boardPassengers() {
   })();
 }
 
+$('#btnGarage').innerHTML = ICONS.gear;
+$('#btnShow').innerHTML = ICONS.store;
+$('#btnGarage').onclick = function () { openGarage(); };
+$('#btnShow').onclick = function () { openShowroom(); };
+
 const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3();
 function updateCamera(dt) {
   const fwd = bus.forward();
   if (state.cam === 0) {
-    const back = new THREE.Vector3(-fwd.x, 0, -fwd.z).multiplyScalar(11);
+    const back = new THREE.Vector3(-fwd.x, 0, -fwd.z).multiplyScalar(9 + currentVehicle().len * 0.9);
     camPos.lerp(new THREE.Vector3(bus.pos.x + back.x, 4.9, bus.pos.z + back.z), Math.min(1, dt * 4.5));
     camera.position.copy(camPos);
     camTarget.lerp(new THREE.Vector3(bus.pos.x + fwd.x * 6, 1.7, bus.pos.z + fwd.z * 6), Math.min(1, dt * 6));
@@ -314,6 +361,7 @@ function composeInput() {
   input.brake = brake;
 }
 
+let emptyWarned = false, wasSheetOpen = false;
 let last = 0, frames = 0, fpsAcc = 0, quality = 1, saveTimer = 0;
 function animate(ts) {
   requestAnimationFrame(animate);
@@ -322,9 +370,24 @@ function animate(ts) {
   last = ts;
   if (dt > 0.05) dt = 0.05;
 
-  composeInput();
-  bus.update(dt, input);
-  checkStation();
+  const sheetOpen = !!document.querySelector('.sheet.on');
+  if (sheetOpen !== wasSheetOpen) { wasSheetOpen = sheetOpen; if (!sheetOpen) applyLook(); }
+  if (!sheetOpen) {
+    composeInput();
+    const veh = currentVehicle();
+    const power = veh.power * Math.max(0.45, 1 - eco.dmg / 260);
+    bus.update(dt, { steer: input.steer, throttle: input.throttle * power, brake: input.brake });
+    if (bus.speedKmh() > 1.5) {
+      const empty = useFuel(dt * (0.045 + bus.speedKmh() / 1200) * veh.fuel);
+      if (empty) {
+        pedals.gas = 0;
+        if (!emptyWarned) { emptyWarned = true; toastEco('الوقود خلص — افتح الجراج 🧰 وعبي'); }
+      } else emptyWarned = false;
+      addWear(dt * (0.004 + Math.abs(bus.speed) * 0.0011));
+      eco.odo += Math.abs(bus.speed) * dt;
+    }
+    checkStation();
+  }
   updateCamera(dt);
   updateHud();
 
@@ -365,9 +428,21 @@ requestAnimationFrame(animate);
   if (!auto) return;
   if (auto === 'drive') { try{localStorage.removeItem('arab-bus-3d-v1');}catch(e){} pedals.gas = 1; setTimeout(function () { input.steer = -0.25; }, 1200); }
   if (auto === 'station') {
-    bus.pos.set(4.2, 0, world.station.z + 7);
+    const s0 = world.stations[0];
+    bus.pos.set(4.2, 0, s0.z + 7);
     bus.yaw = Math.PI; bus.speed = 0; bus.sync();
     setTimeout(function () { openStation(); }, 900);
   }
   if (auto === 'cockpit') { state.cam = 1; pedals.gas = 1; }
+  if (auto === 'garage') { try{localStorage.removeItem('arab-bus-eco-v1');}catch(e){} eco.dmg = 34; eco.fuel = 41; eco.money = 1240; setTimeout(openGarage, 700); }
+  if (auto === 'show') { try{localStorage.removeItem('arab-bus-eco-v1');}catch(e){} eco.money = 12400; setTimeout(openShowroom, 700); }
+  if (auto === 'ledger') { setTimeout(openLedger, 700); }
+  if (auto === 'buy') {
+    try { localStorage.removeItem('arab-bus-eco-v1'); } catch (e) { }
+    setTimeout(function () {
+      eco.money = 60000;
+      buyVehicle('coach', 48000, 'أتوبيس سفر مرسيدس');
+      applyLook();
+    }, 400);
+  }
 })();
