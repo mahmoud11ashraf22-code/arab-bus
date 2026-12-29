@@ -433,8 +433,8 @@ function animate(ts) {
     world.updateTraffic(dt);
     const near = world.nearestTraffic(bus.pos);
     if (near.d < 3.2 && Math.abs(bus.speed) > 2) {
-      bus.speed *= 0.55;
-      addWear(dt * 3.2);
+      bus.speed *= 0.78;
+      addWear(dt * 1.6);
       if (!crashWarn) { crashWarn = true; toastEco('خبطة! خد بالك من العربيات'); setTimeout(function () { crashWarn = false; }, 2500); }
     }
   }
