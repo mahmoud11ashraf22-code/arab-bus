@@ -205,12 +205,18 @@ export function createBus(scene) {
       bus.speed += power * throttle * dt;
     }
     if (brake > 0) {
-      bus.speed -= bus.brakePower * brake * dt;
-      if (bus.speed < 0) bus.speed = 0;
+      if (bus.speed > 0.06) {
+        bus.speed -= bus.brakePower * brake * dt;
+        if (bus.speed < 0) bus.speed = 0;
+      } else if (throttle === 0) {
+        bus.speed -= bus.accel * 0.32 * brake * dt;   // رجوع للخلف
+      }
     }
-    bus.speed -= (0.55 * bus.speed * 0.06 + 0.35) * dt;
-    if (bus.speed < 0.02 && throttle === 0) bus.speed = 0;
+    const fr = 0.55 * Math.abs(bus.speed) * 0.06 + 0.35;
+    bus.speed -= Math.sign(bus.speed) * fr * dt;
+    if (Math.abs(bus.speed) < 0.03 && throttle === 0 && brake === 0) bus.speed = 0;
     if (bus.speed > bus.maxSpeed) bus.speed = bus.maxSpeed;
+    if (bus.speed < -3.6) bus.speed = -3.6;
 
     bus.pos.x += Math.sin(bus.yaw) * -bus.speed * dt;
     bus.pos.z += Math.cos(bus.yaw) * -bus.speed * dt;
