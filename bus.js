@@ -236,6 +236,12 @@ export function createBus(scene) {
     bus.sync();
   };
 
+  bus.setLook = function (o) {
+    const sx = (o.wid || 1.96) / 1.96, sz = (o.len || 5.1) / 5.1;
+    body.scale.set(sx, 1, sz);
+    for (let i = 0; i < wheels.length; i++) wheels[i].scale.set(1 / sx, 1, 1 / sz);
+    if (o.color) white.color.set(o.color);
+  };
   bus.speedKmh = function () { return Math.abs(bus.speed) * 3.6; };
   bus.forward = function () { return new THREE.Vector3(-Math.sin(bus.yaw), 0, -Math.cos(bus.yaw)); };
 
