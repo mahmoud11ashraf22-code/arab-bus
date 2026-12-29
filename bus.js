@@ -114,12 +114,22 @@ export function createBus(scene) {
     wheels.push(wg);
   });
 
-  const dash = new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, 0.22, 0.42), dark);
-  dash.position.set(0, 1.28, -L / 2 + 0.45);
+  const dashMat = new THREE.MeshStandardMaterial({ color: '#2c3742', roughness: 0.85 });
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(W * 0.9, 0.14, 0.5), dashMat);
+  dash.position.set(0, 1.16, -L / 2 + 0.5);
   body.add(dash);
-  const steerWheel = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.035, 8, 16), dark);
-  steerWheel.position.set(-0.42, 1.46, -L / 2 + 0.72);
-  steerWheel.rotation.x = -0.35;
+  const dashTop = new THREE.Mesh(new THREE.BoxGeometry(W * 0.9, 0.04, 0.52), new THREE.MeshStandardMaterial({ color: '#3d4a55', roughness: 0.7 }));
+  dashTop.position.set(0, 1.24, -L / 2 + 0.5);
+  body.add(dashTop);
+  const cDash = new THREE.Mesh(new THREE.BoxGeometry(W * 0.94, 0.3, 0.26), dashMat);
+  cDash.position.set(0, 1.34, -L / 2 + 0.14);
+  body.add(cDash);
+  const cDashTop = new THREE.Mesh(new THREE.BoxGeometry(W * 0.94, 0.04, 0.28), new THREE.MeshStandardMaterial({ color: '#46535e', roughness: 0.6 }));
+  cDashTop.position.set(0, 1.49, -L / 2 + 0.14);
+  body.add(cDashTop);
+  const steerWheel = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.04, 8, 18), dark);
+  steerWheel.position.set(-0.45, 1.44, -L / 2 + 0.3);
+  steerWheel.rotation.x = -1.15;
   body.add(steerWheel);
   const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.14), dark);
   seat.position.set(-0.42, 1.2, -L / 2 + 1.35);

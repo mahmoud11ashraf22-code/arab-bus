@@ -282,9 +282,9 @@ function updateCamera(dt) {
     camera.lookAt(camTarget);
   } else {
     const side = new THREE.Vector3(-fwd.z, 0, fwd.x).multiplyScalar(0.45);
-    const eye = new THREE.Vector3(bus.pos.x + fwd.x * 1.62 + side.x, 1.6, bus.pos.z + fwd.z * 1.62 + side.z);
+    const eye = new THREE.Vector3(bus.pos.x + fwd.x * 2.0 + side.x, 1.78, bus.pos.z + fwd.z * 2.0 + side.z);
     camera.position.copy(eye);
-    camera.lookAt(eye.x + fwd.x * 18, 1.28, eye.z + fwd.z * 18);
+    camera.lookAt(eye.x + fwd.x * 22, 1.42, eye.z + fwd.z * 22);
     camera.rotation.z = bus.roll * 0.4;
   }
 }

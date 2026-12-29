@@ -85,10 +85,10 @@ function pavementTexture() {
 function skyTexture() {
   return canvasTex(64, 512, (g, w, h) => {
     const grd = g.createLinearGradient(0, 0, 0, h);
-    grd.addColorStop(0, '#17538f');
-    grd.addColorStop(0.42, '#6fa9d1');
-    grd.addColorStop(0.63, '#c3dceb');
-    grd.addColorStop(1, '#e8dcc4');
+    grd.addColorStop(0, '#2f7bbd');
+    grd.addColorStop(0.42, '#8fc4e2');
+    grd.addColorStop(0.63, '#dff0f8');
+    grd.addColorStop(1, '#f2e9d6');
     g.fillStyle = grd; g.fillRect(0, 0, w, h);
   });
 }
@@ -231,7 +231,12 @@ export function buildWorld(scene) {
     facadeTexture('#c98f6e', '#4a5f6b'),
     facadeTexture('#9fb8ad', '#37505c'),
     facadeTexture('#e2c9a0', '#415a68'),
-    facadeTexture('#b5846a', '#3c5158')
+    facadeTexture('#b5846a', '#3c5158'),
+    facadeTexture('#d7a06f', '#3f5560'),
+    facadeTexture('#8fa9b8', '#31434f'),
+    facadeTexture('#e8d9b5', '#4a6270'),
+    facadeTexture('#c2775a', '#3a4c57'),
+    facadeTexture('#a9c0a2', '#33474f')
   ];
   const signWords = ['بقالة النور', 'كافيه الأهرام', 'صيدلية الشفاء', 'مطعم أبو طارق', 'مخبز التوفيق', 'محل الجوالات', 'حلاق الأسطى', 'سوبر ماركت'];
   let bi = 0;
@@ -245,7 +250,15 @@ export function buildWorld(scene) {
       b.position.set(x, h / 2, z);
       b.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
       G.add(b);
-      if (Math.random() < 0.45) {
+      if (Math.random() < 0.6) {
+        const awnCols = ['#c0392b', '#1f9d8b', '#2b6cb0', '#e0a53f'];
+        const awn = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 4.2),
+          new THREE.MeshLambertMaterial({ color: awnCols[Math.floor(Math.random() * 4)] }));
+        awn.position.set(side * (HALF_ROAD + SIDEWALK_W - 0.55), 3.4, z + (Math.random() - 0.5) * 5);
+        awn.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+        G.add(awn);
+      }
+      if (Math.random() < 0.7) {
         const t = signTexture(signWords[Math.floor(Math.random() * signWords.length)],
           ['#1c7a5e', '#8e3b3b', '#2b5f8a', '#7a4b1c'][Math.floor(Math.random() * 4)]);
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.35), new THREE.MeshLambertMaterial({ map: t }));
