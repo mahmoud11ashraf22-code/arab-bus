@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { buildWorld } from './world.js';
 import { createBus } from './bus.js';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js';
 import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle } from './eco.js';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
@@ -16,6 +17,7 @@ const ICONS = {
   money: '<svg viewBox="0 0 24 24" ' + S + '><rect x="2.5" y="6.5" width="19" height="11" rx="2.5"/><circle cx="12" cy="12" r="2.6"/></svg>',
   fuel: '<svg viewBox="0 0 24 24" ' + S + '><path d="M5 20V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v14"/><path d="M4 20h11"/><path d="M14 9h2.5a2 2 0 0 1 2 2v5a1.6 1.6 0 0 0 3.2 0V9.5L19 6"/></svg>',
   gear: '<svg viewBox="0 0 24 24" ' + S + '><circle cx="12" cy="12" r="3"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" ' + S + '><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   store: '<svg viewBox="0 0 24 24" ' + S + '><path d="M3.5 9.5V20h17V9.5"/><path d="M2.5 9.5 5 4h14l2.5 5.5z"/><path d="M9.5 20v-5.5h5V20"/></svg>',
   horn: '<svg viewBox="0 0 24 24" ' + S + '><path d="M4 10v4h3l5 4V6l-5 4H4z"/><path d="M16 9.2c1.3 1.6 1.3 4.4 0 6"/><path d="M18.6 6.6c2.5 3 2.5 7.8 0 10.8"/></svg>'
 };
@@ -26,6 +28,7 @@ $('#btnCam').innerHTML = ICONS.cam;
 $('#btnHorn').innerHTML = ICONS.horn;
 $('#i4').innerHTML = ICONS.money;
 $('#i5').innerHTML = ICONS.fuel;
+$('#i6').innerHTML = ICONS.pin;
 
 const app = $('#app');
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -39,6 +42,7 @@ const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerH
 const world = buildWorld(scene);
 const bus = createBus(scene);
 loadEco();
+loadSim();
 
 function applyLook() {
   const v = currentVehicle();
@@ -47,6 +51,16 @@ function applyLook() {
 applyLook();
 
 const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0 };
+initSim(scene, world, bus, {
+  clock: function () { return state.clock; },
+  quality: function (q) {
+    const pr = q === 'low' ? 0.75 : q === 'med' ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2);
+    pixelRatio = pr;
+    renderer.setPixelRatio(pr);
+  }
+});
+applyWeather(true);
+
 
 function loadSave() {
   try {
@@ -230,6 +244,9 @@ function updateHud() {
     hStop.textContent = st.name.replace('موقف ', '') + ' · ' + Math.round(d) + 'م';
   } else hStop.textContent = '—';
   hPax.textContent = state.pax + '/' + currentVehicle().cap;
+  const ct = activeContractText();
+  if (ct) hStop.textContent = ct;
+  const hc = $('#hCity'); if (hc) hc.textContent = cityName();
   hud();
 }
 
@@ -312,10 +329,10 @@ function boardPassengers(st) {
   })();
 }
 
+$('#btnMenu').innerHTML = ICONS.menu;
 $('#btnGarage').innerHTML = ICONS.gear;
-$('#btnShow').innerHTML = ICONS.store;
 $('#btnGarage').onclick = function () { openGarage(); };
-$('#btnShow').onclick = function () { openShowroom(); };
+$('#btnMenu').onclick = function () { openMenu(); };
 
 const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3();
@@ -361,7 +378,7 @@ function composeInput() {
   input.brake = brake;
 }
 
-let emptyWarned = false, wasSheetOpen = false;
+let emptyWarned = false, wasSheetOpen = false, crashWarn = false;
 let last = 0, frames = 0, fpsAcc = 0, quality = 1, saveTimer = 0;
 function animate(ts) {
   requestAnimationFrame(animate);
@@ -387,6 +404,14 @@ function animate(ts) {
       eco.odo += Math.abs(bus.speed) * dt;
     }
     checkStation();
+    world.updateTraffic(dt);
+    const near = world.nearestTraffic(bus.pos);
+    if (near.d < 3.2 && Math.abs(bus.speed) > 2) {
+      bus.speed *= 0.55;
+      addWear(dt * 3.2);
+      if (!crashWarn) { crashWarn = true; toastEco('خبطة! خد بالك من العربيات'); setTimeout(function () { crashWarn = false; }, 2500); }
+    }
+    updateSim(dt, state.clock);
   }
   updateCamera(dt);
   updateHud();
@@ -437,6 +462,12 @@ requestAnimationFrame(animate);
   if (auto === 'garage') { try{localStorage.removeItem('arab-bus-eco-v1');}catch(e){} eco.dmg = 34; eco.fuel = 41; eco.money = 1240; setTimeout(openGarage, 700); }
   if (auto === 'show') { try{localStorage.removeItem('arab-bus-eco-v1');}catch(e){} eco.money = 12400; setTimeout(openShowroom, 700); }
   if (auto === 'ledger') { setTimeout(openLedger, 700); }
+  if (auto === 'menu') { setTimeout(openMenu, 700); }
+  if (auto === 'alex') { setTimeout(function () { import('./sim.js').then(function (m) { eco.money = 5000; m.travelTo('alex'); }); }, 400); }
+  if (auto === 'night') { state.clock = 20 * 60; setTimeout(function () { import('./sim.js').then(function (m) { m.applyWeather(true); }); }, 400); }
+  if (auto === 'map') { setTimeout(function () { import('./sim.js').then(function (m) { m.openMap(); }); }, 700); }
+  if (auto === 'company') { setTimeout(function () { import('./sim.js').then(function (m) { m.openCompany(); }); }, 700); }
+  if (auto === 'contracts') { setTimeout(function () { import('./sim.js').then(function (m) { m.openContracts(); }); }, 700); }
   if (auto === 'buy') {
     try { localStorage.removeItem('arab-bus-eco-v1'); } catch (e) { }
     setTimeout(function () {
