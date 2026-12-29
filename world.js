@@ -320,36 +320,49 @@ export function buildWorld(scene) {
     G.add(c);
   }
 
-  const stationZ = -118, stationX = HALF_ROAD + 1.6;
-  const station = new THREE.Group();
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 6.4), new THREE.MeshLambertMaterial({ color: '#1f9d8b' }));
-  roof.position.set(0, 3.1, 0); station.add(roof);
-  [-1, 1].forEach(function (s) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.1, 6), new THREE.MeshLambertMaterial({ color: '#cfd6d8' }));
-    post.position.set(0.8, 1.55, s * 3); station.add(post);
-  });
-  const stSign = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.95), new THREE.MeshLambertMaterial({ map: signTexture('موقف العتبة', '#1c7a5e') }));
-  stSign.position.set(-0.85, 2.55, 0); stSign.rotation.y = -Math.PI / 2;
-  station.add(stSign);
-  const bench = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 3.2), new THREE.MeshLambertMaterial({ color: '#6b4b2a' }));
-  bench.position.set(0.5, 0.65, 0); station.add(bench);
-  station.position.set(stationX, 0.2, stationZ);
-  G.add(station);
-
-  const paxCols = ['#e0533f', '#3f6de0', '#2f9d6b'];
-  const paxData = [
-    { name: 'أحمد', dest: 'التحرير', fare: 8 },
-    { name: 'منى', dest: 'رمسيس', fare: 10 },
-    { name: 'سيد', dest: 'المعادي', fare: 12 }
+  const STOPS = [
+    { z: -55,  name: 'موقف رمسيس',  pax: 2 },
+    { z: -118, name: 'موقف العتبة',  pax: 3 },
+    { z: -210, name: 'محطة التحرير', pax: 2 },
+    { z: -305, name: 'موقف المعادي', pax: 3 }
   ];
-  paxData.forEach(function (p, i) {
-    const m = makePassenger(paxCols[i]);
-    m.position.set(stationX - 0.6, 0.2, stationZ + 2.2 - i * 1.9);
-    m.userData = { name: p.name, dest: p.dest, fare: p.fare, waiting: true, home: m.position.clone() };
-    G.add(m);
-    world.passengers.push(m);
-  });
+  const paxCols = ['#e0533f', '#3f6de0', '#2f9d6b'];
+  const paxNames = ['أحمد', 'منى', 'سيد', 'هدى', 'كريم', 'نور'];
+  const dests = ['التحرير', 'رمسيس', 'المعادي', 'مدينة نصر', 'الهرم', 'الدقي'];
+  world.stations = [];
+  STOPS.forEach(function (st, si) {
+    const stationX = HALF_ROAD + 1.6;
+    const station = new THREE.Group();
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 6.4), new THREE.MeshLambertMaterial({ color: '#1f9d8b' }));
+    roof.position.set(0, 3.1, 0); station.add(roof);
+    [-1, 1].forEach(function (sd) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.1, 6), new THREE.MeshLambertMaterial({ color: '#cfd6d8' }));
+      post.position.set(0.8, 1.55, sd * 3); station.add(post);
+    });
+    const stSign = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.95), new THREE.MeshLambertMaterial({ map: signTexture(st.name, '#1c7a5e') }));
+    stSign.position.set(-0.85, 2.55, 0); stSign.rotation.y = -Math.PI / 2;
+    station.add(stSign);
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 3.2), new THREE.MeshLambertMaterial({ color: '#6b4b2a' }));
+    bench.position.set(0.5, 0.65, 0); station.add(bench);
+    station.position.set(stationX, 0.2, st.z);
+    G.add(station);
 
-  world.station = { group: station, x: stationX, z: stationZ, radius: 9, name: 'موقف العتبة' };
+    const list = [];
+    for (let i = 0; i < st.pax; i++) {
+      const m = makePassenger(paxCols[i % paxCols.length]);
+      m.position.set(stationX - 0.6, 0.2, st.z + 2.2 - i * 1.9);
+      m.userData = {
+        name: paxNames[(si * 2 + i) % paxNames.length],
+        dest: dests[(si + i * 2) % dests.length],
+        fare: 6 + Math.round((si + 1) * 2.5 + i * 1.5),
+        waiting: true, home: m.position.clone()
+      };
+      G.add(m);
+      list.push(m);
+      world.passengers.push(m);
+    }
+    world.stations.push({ group: station, x: stationX, z: st.z, radius: 9, name: st.name, pax: list });
+  });
+  world.station = world.stations[1];
   return world;
 }
