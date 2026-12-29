@@ -411,8 +411,8 @@ function animate(ts) {
       addWear(dt * 3.2);
       if (!crashWarn) { crashWarn = true; toastEco('خبطة! خد بالك من العربيات'); setTimeout(function () { crashWarn = false; }, 2500); }
     }
-    updateSim(dt, state.clock);
   }
+  updateSim(dt, state.clock);
   updateCamera(dt);
   updateHud();
 
@@ -464,6 +464,35 @@ requestAnimationFrame(animate);
   if (auto === 'ledger') { setTimeout(openLedger, 700); }
   if (auto === 'menu') { setTimeout(openMenu, 700); }
   if (auto === 'alex') { setTimeout(function () { import('./sim.js').then(function (m) { eco.money = 5000; m.travelTo('alex'); }); }, 400); }
+  if (auto === 'flow') {
+    setTimeout(function () {
+      import('./sim.js').then(function (m) {
+        eco.money = 4000;
+        const c = sim.contracts[0];
+        m.acceptContract(c.id);
+        const st = world.stations[c.from];
+        bus.pos.set(st.x - 3, 0, st.z); bus.speed = 0; bus.sync();
+        setTimeout(function () {
+          const st2 = world.stations[c.to];
+          bus.pos.set(st2.x - 3, 0, st2.z); bus.speed = 0; bus.sync();
+          setTimeout(function () {
+            const dbg = { act: !!sim.active, car: sim.carried, n: sim.contracts.length, city: sim.city, st: sim.active ? (sim.active.from + '-' + sim.active.to) : '-', led: eco.ledger.length, money: eco.money,
+              d: sim.active ? Math.round(Math.hypot(bus.pos.x - world.stations[sim.active.from].x, bus.pos.z - world.stations[sim.active.from].z) * 10) / 10 : -1,
+              sp: bus.speed, dbg: sim.dbg, frames: sim.frames, inited: sim.inited, bx: Math.round(bus.pos.x * 10) / 10, bz: Math.round(bus.pos.z) };
+            import('./eco.js').then(function (e2) { e2.openLedger(); });
+          }, 1600);
+        }, 1400);
+      });
+    }, 900);
+  }
+  if (auto === 'ctest') {
+    setTimeout(function () {
+      import('./sim.js').then(function (m) {
+        eco.money = 1000;
+        document.title = 'CT ' + m.testContract();
+      }).catch(function (e) { document.title = 'CTERR ' + e.message; });
+    }, 900);
+  }
   if (auto === 'night') { state.clock = 20 * 60; setTimeout(function () { import('./sim.js').then(function (m) { m.applyWeather(true); }); }, 400); }
   if (auto === 'map') { setTimeout(function () { import('./sim.js').then(function (m) { m.openMap(); }); }, 700); }
   if (auto === 'company') { setTimeout(function () { import('./sim.js').then(function (m) { m.openCompany(); }); }, 700); }
