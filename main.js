@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildWorld } from './world.js';
 import { createBus } from './bus.js';
 import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle } from './eco.js';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -282,15 +282,97 @@ function nextStation() {
   if (!list.length) return null;
   return list[state.stationIdx % list.length];
 }
+let fuelCooldown = 0, fuelOpen = false;
+function openFuel() {
+  fuelOpen = true;
+  const cost = Math.round(refuelCost());
+  let html = '<h2>' + ICONS.fuel + ' محطة بنزين</h2><div class="st">الوقود الحالي ' + Math.round(eco.fuel) + ' من ' + currentVehicle().tank + '</div>';
+  html += '<button class="btn" id="btnFuelNow">عبّي التانك — ' + cost + ' ج</button>';
+  html += '<button class="btn ghost" id="btnFuelClose">كمّل بعدين</button>';
+  $('#stationInner').innerHTML = html;
+  $('#stationSheet').classList.add('on');
+  $('#btnFuelNow').onclick = function () {
+    const r = refuel();
+    if (r === 'money') { toast('الفلوس مش كفاية'); return; }
+    if (r === 'full') { toast('التانك مليان'); return; }
+    toast('اتعبت وقود — ' + cost + ' ج');
+    $('#stationSheet').classList.remove('on');
+    fuelOpen = false; fuelCooldown = 6;
+  };
+  $('#btnFuelClose').onclick = function () {
+    $('#stationSheet').classList.remove('on');
+    fuelOpen = false; fuelCooldown = 8;
+  };
+}
+
+function checkHailers() {
+  if (!world.hailers || Math.abs(bus.speed) > 0.4) return;
+  for (let i = 0; i < world.hailers.length; i++) {
+    const m = world.hailers[i];
+    if (!m.visible || m.userData.taken) continue;
+    const d = Math.hypot(bus.pos.x - m.position.x, bus.pos.z - m.position.z);
+    if (d < 6) {
+      m.userData.taken = true;
+      const fare = m.userData.fare;
+      const target = new THREE.Vector3(bus.pos.x + 0.2, 0.2, bus.pos.z + 1.6);
+      const start = m.position.clone();
+      const t0 = performance.now();
+      (function walk() {
+        const k = Math.min(1, (performance.now() - t0) / 800);
+        m.position.lerpVectors(start, target, k);
+        if (k < 1) requestAnimationFrame(walk);
+        else { m.visible = false; setTimeout(function () { world.respawnHailer(m); }, 25000); }
+      })();
+      state.pax = Math.min(currentVehicle().cap, state.pax + 1);
+      earn(fare, 'راكب من الشارع — ' + m.userData.dest); addXp(4); goalAdd(1);
+      beep(760, 0.08, 'sine');
+      toast('ركب راكب من الشارع — ' + fare + ' ج');
+      save();
+      return;
+    }
+  }
+}
+
+function checkRoadEvents(dt) {
+  if (fuelCooldown > 0) fuelCooldown -= dt;
+  const z = bus.pos.z;
+  if (world.bumps) {
+    world.bumps.forEach(function (b) {
+      if (Math.abs(z - b.z) < 1.4) {
+        if (!b.hit && Math.abs(bus.speed) > 3.5) {
+          b.hit = true;
+          bus.speed *= 0.86;
+          addWear(0.35);
+          toast('مطب — هدّي السرعة');
+        }
+      } else if (Math.abs(z - b.z) > 5) b.hit = false;
+    });
+  }
+  if (world.barriers) {
+    world.barriers.forEach(function (b) {
+      if (Math.hypot(bus.pos.x - b.x, z - b.z) < 3.3 && Math.abs(bus.speed) > 2.5) {
+        bus.speed *= 0.32;
+        addWear(2.2);
+        if (!b.cool) { b.cool = true; toast('خبطت في أعمال الطريق'); setTimeout(function () { b.cool = false; }, 2500); }
+      }
+    });
+  }
+  if (world.fuelStation && !fuelOpen && fuelCooldown <= 0 && Math.abs(bus.speed) < 0.35) {
+    const d = Math.hypot(bus.pos.x - world.fuelStation.x, z - world.fuelStation.z);
+    if (d < world.fuelStation.radius) openFuel();
+  }
+}
+
+let stationSkip = false;
 function checkStation() {
   const st = nextStation();
   if (!st) return;
   const d = Math.hypot(bus.pos.x - st.x, bus.pos.z - st.z);
-  if (!atStation && d < st.radius && bus.speed < 0.35) {
+  if (d > st.radius + 6) { atStation = false; stationSkip = false; return; }
+  if (!atStation && !stationSkip && d < 8 && bus.speed < 0.35) {
     atStation = true;
     openStation(st);
   }
-  if (atStation && d > st.radius + 6) atStation = false;
 }
 
 let boarding = false;
@@ -314,8 +396,9 @@ function openStation(st) {
   $('#btnBoard').onclick = function () { boardPassengers(st); };
   $('#btnSkip').onclick = function () {
     $('#stationSheet').classList.remove('on');
-    state.stationIdx++;
-    save();
+    atStation = false;
+    stationSkip = true;      // اقفل الشيت والفيزياء تفضل شغالة لحد ما تبعد عن الموقف
+    toast('قفل الشيت — تقدر تكمل سواقة');
   };
 }
 
@@ -331,7 +414,7 @@ function boardPassengers(st) {
     if (i >= list.length) {
       state.pax = list.length;
       boarding = false;
-      if (total > 0) earn(total, 'أجرة ' + list.length + ' راكب من ' + st.name);
+      if (total > 0) { earn(total, 'أجرة ' + list.length + ' راكب من ' + st.name); addXp(list.length * 5); goalAdd(list.length); }
       const fee = 3;
       if (!spend(fee, 'رسوم موقف ' + st.name)) { /* مفيش فلوس للرسوم */ }
       state.stationIdx++;
@@ -364,6 +447,11 @@ const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3();
 function updateCamera(dt) {
   const fwd = bus.forward();
+  const tf = 66 + Math.min(13, bus.speedKmh() * 0.32);
+  if (Math.abs(camera.fov - tf) > 0.05) {
+    camera.fov += (tf - camera.fov) * Math.min(1, dt * 2.5);
+    camera.updateProjectionMatrix();
+  }
   if (state.cam === 0) {
     const back = new THREE.Vector3(-fwd.x, 0, -fwd.z).multiplyScalar(9 + currentVehicle().len * 0.9);
     camPos.lerp(new THREE.Vector3(bus.pos.x + back.x, 4.9, bus.pos.z + back.z), Math.min(1, dt * 4.5));
@@ -430,6 +518,8 @@ function animate(ts) {
       eco.odo += Math.abs(bus.speed) * dt;
     }
     checkStation();
+    checkRoadEvents(dt);
+    checkHailers();
     world.updateTraffic(dt);
     const near = world.nearestTraffic(bus.pos);
     if (near.d < 3.2 && Math.abs(bus.speed) > 2) {
@@ -447,6 +537,8 @@ function animate(ts) {
   saveTimer += dt;
   if (saveTimer > 4) { saveTimer = 0; save(); }
 
+  const sh = Math.min(0.04, bus.speedKmh() * 0.0008);
+  if (sh > 0.002) { camera.position.y += (Math.random() - 0.5) * sh; camera.position.x += (Math.random() - 0.5) * sh; }
   renderer.render(scene, camera);
 
   frames++; fpsAcc += dt;
