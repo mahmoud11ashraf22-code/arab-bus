@@ -196,6 +196,17 @@ h3.sec{font-size:14px;font-weight:900;margin:14px 0 8px;color:#5cf0d4}
   <p id="loadMsg">بنجهّز شارع القاهرة…</p>
   <div class="spin"></div>
 </div>
+<script>
+  // لو التحميل اتأخر (نت بطيء أو مشكلة في تحميل المكتبة) نقول للاعب بدل ما يقعد مستني
+  setTimeout(function () {
+    var l = document.getElementById('load');
+    if (!l || l.classList.contains('off')) return;
+    var m = document.getElementById('loadMsg');
+    if (m) m.textContent = 'التحميل واخد وقت — اتأكد من النت وحدّث الصفحة';
+    var sp = l.querySelector('.spin');
+    if (sp) sp.style.display = 'none';
+  }, 14000);
+</script>
 
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
