@@ -1,22 +1,22 @@
 // sim.js — مدن، طقس، عقود شحن، شركة وموظفين، إعدادات (المرحلة التانية/التالتة)
 import * as THREE from 'three';
-import { eco, spend, earn, saveEco, toastEco, openGarage, openShowroom, openLedger, currentVehicle } from './eco.js';
+import { eco, spend, earn, saveEco, toastEco, openGarage, openShowroom, openLedger, currentVehicle, levelOf, xpToNext, goalReset } from './eco.js';
 
 const KEY = 'arab-bus-sim-v1';
 
 export const CITIES = [
   { id: 'cairo', name: 'القاهرة', tint: '#e8d9c0', strength: 0.10, sky: '#bcd6ea', fare: 1.00, weather: 'clear',
-    stations: ['موقف رمسيس', 'موقف العتبة', 'محطة التحرير', 'موقف المعادي'] },
+    stations: ['موقف رمسيس', 'موقف العتبة', 'محطة التحرير', 'موقف المعادي', 'موقف السيدة', 'موقف الجيزة', 'موقف الدقي', 'موقف الهرم'] },
   { id: 'alex', name: 'الإسكندرية', tint: '#cfe6ef', strength: 0.18, sky: '#a8cfe4', fare: 1.05, weather: 'rain',
-    stations: ['محطة مصر', 'المنشية', 'سيدي بشر', 'العجمي'] },
+    stations: ['محطة مصر', 'المنشية', 'سيدي بشر', 'العجمي', 'سموحة', 'العصافرة', 'الأنفوشي', 'المكس'] },
   { id: 'riyadh', name: 'الرياض', tint: '#f0e0bf', strength: 0.20, sky: '#cfe0e8', fare: 1.35, weather: 'haze',
-    stations: ['موقف العليا', 'موقف الملز', 'النسيم', 'الخريج'] },
+    stations: ['موقف العليا', 'موقف الملز', 'النسيم', 'الخريج', 'العزيزية', 'السويدي', 'الشفا', 'النرجس'] },
   { id: 'jeddah', name: 'جدة', tint: '#e6dcc8', strength: 0.16, sky: '#b6d8e6', fare: 1.25, weather: 'clear',
-    stations: ['موقف البلد', 'الحمراء', 'الروضة', 'أبحر'] },
+    stations: ['موقف البلد', 'الحمراء', 'الروضة', 'أبحر', 'الشاطئ', 'الصفا', 'المروة', 'السلامة'] },
   { id: 'dubai', name: 'دبي', tint: '#dfe7ee', strength: 0.22, sky: '#9fc9e8', fare: 1.60, weather: 'clear',
-    stations: ['موقف ديرة', 'بر دبي', 'المارينا', 'البرشاء'] },
+    stations: ['موقف ديرة', 'بر دبي', 'المارينا', 'البرشاء', 'القصيص', 'الكرامة', 'السطوة', 'الخوانيج'] },
   { id: 'amman', name: 'عمّان', tint: '#efe7dc', strength: 0.20, sky: '#b9cfe0', fare: 1.20, weather: 'fog',
-    stations: ['موقف العبدلي', 'الوحدات', 'جبل عمان', 'المدينة'] }
+    stations: ['موقف العبدلي', 'الوحدات', 'جبل عمان', 'المدينة', 'الصويفية', 'تلاع العلي', 'الجبيهة', 'مرج الحمام'] }
 ];
 
 export const sim = {
@@ -48,6 +48,7 @@ export function init(scene, world, bus, opts) {
   SCENE = scene; WORLD = world; BUS = bus;
   clockFn = opts && opts.clock;
   qualityFn = opts && opts.quality;
+  sim.inited = true;
   buildRain();
   applyWeather(true);
   setQuality(sim.settings.quality, true);
@@ -101,6 +102,7 @@ export function applyWeather(force) {
 export function setWeather(w) { sim.weather = w; saveSim(); applyWeather(true); }
 
 export function update(dt, gameMinutes) {
+  sim.frames = (sim.frames || 0) + 1;
   if (rain && rain.visible && BUS) {
     const p = rainGeo.attributes.position.array;
     for (let i = 0; i < p.length; i += 3) {
@@ -127,6 +129,7 @@ export function update(dt, gameMinutes) {
   if (day > sim.company.day) {
     sim.company.day = day;
     paySalaries();
+    goalReset(day);
   }
 }
 
@@ -158,14 +161,18 @@ const CARGOS = ['شوال دقيق', 'كرتونة طماطم', 'أسطوانة 
 export function genContracts() {
   sim.contracts = [];
   for (let i = 0; i < 3; i++) {
-    const from = Math.floor(Math.random() * 4);
-    const to = (from + 1 + Math.floor(Math.random() * 3)) % 4;
+    const N = cityOf(sim.city).stations.length;
+    const from = Math.floor(Math.random() * N);
+    const to = (from + 1 + Math.floor(Math.random() * Math.min(4, N - 1))) % N;
+    const urgent = i === 0 && Math.random() < 0.55;
     sim.contracts.push({
       id: 'c' + Date.now() + i,
       cargo: CARGOS[Math.floor(Math.random() * CARGOS.length)],
       from: from, to: to,
-      pay: Math.round((70 + Math.random() * 190) * cityFare()),
-      weight: 40 + Math.floor(Math.random() * 60)
+      pay: Math.round((70 + Math.random() * 190) * cityFare() * (urgent ? 1.35 : 1)),
+      weight: 40 + Math.floor(Math.random() * 60),
+      urgent: urgent,
+      deadline: urgent && clockFn ? Math.round(clockFn() + 50) : null
     });
   }
   saveSim();
@@ -181,6 +188,12 @@ export function acceptContract(id) {
   return true;
 }
 
+function clockText(mins) {
+  const m = Math.floor(mins) % 1440;
+  const hh = Math.floor(m / 60), mm = m % 60;
+  return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+}
+
 function stName(i) {
   const names = cityOf(sim.city).stations;
   return names[i % names.length];
@@ -192,20 +205,23 @@ function checkContract() {
   const st = WORLD.stations[a.carried ? a.to : a.from];
   if (!st) return;
   const d = Math.hypot(BUS.pos.x - st.x, BUS.pos.z - st.z);
+  sim.dbg = { d: Math.round(d * 10) / 10, r: st.radius, sp: BUS.speed, tick: (sim.dbg ? sim.dbg.tick + 1 : 1) };
   if (d < st.radius && Math.abs(BUS.speed) < 0.4) {
     if (!a.carried) {
       a.carried = true;
       toastEco('حمّلت ' + a.cargo + ' — ودّيها ' + stName(a.to));
       saveSim();
     } else {
-      const pay = a.pay;
-      earn(pay, 'عقد شحن: ' + a.cargo + ' → ' + stName(a.to));
+      let pay = a.pay;
+      let late = false;
+      if (a.deadline && clockFn && clockFn() > a.deadline) { pay = Math.round(pay * 0.6); late = true; }
+      earn(pay, 'عقد شحن: ' + a.cargo + ' → ' + stName(a.to) + (late ? ' (متأخر)' : ''));
       sim.paid += pay;
       sim.delivered++;
       sim.company.rep = Math.min(100, sim.company.rep + 2);
       sim.active = null; sim.carried = false;
       genContracts();
-      toastEco('سلّمت ' + a.cargo + ' — قبضت ' + pay + ' ج');
+      toastEco('سلّمت ' + a.cargo + ' — قبضت ' + pay + ' ج' + (late ? ' (اتأخرت)' : ''));
     }
   }
 }
@@ -309,13 +325,14 @@ export function openContracts() {
   let h = '<h2>' + I.box + ' عقود الشحن</h2><div class="st">' + cityName() + ' · سمعتك ' + sim.company.rep + '%</div>';
   if (sim.active) {
     const a = sim.active;
-    h += '<div class="card sel"><b>' + a.cargo + '</b><span>' + (a.carried ? 'محمّل — ودّيه ' + stName(a.to) : 'روح استلم من ' + stName(a.from)) + '</span><i>' + a.pay + ' ج</i></div>';
+    const rem = a.deadline && clockFn ? Math.round(a.deadline - clockFn()) : null;
+    h += '<div class="card sel"><b>' + a.cargo + (a.urgent ? ' · مستعجل' : '') + '</b><span>' + (a.carried ? 'محمّل — ودّيه ' + stName(a.to) : 'روح استلم من ' + stName(a.from)) + (rem !== null ? ' · باقي ' + Math.max(0, rem) + ' دقيقة لعب' : '') + '</span><i>' + a.pay + ' ج</i></div>';
   } else {
     h += '<div class="st">مفيش عقد شغّال — اختار واحد</div>';
   }
   h += '<h3 class="sec">عقود متاحة</h3><div class="cards">';
   sim.contracts.forEach(function (c) {
-    h += '<div class="card" data-cid="' + c.id + '"><b>' + c.cargo + ' · ' + c.weight + ' كجم</b><span>' + stName(c.from) + ' → ' + stName(c.to) + '</span><i>' + c.pay + ' ج</i></div>';
+    h += '<div class="card" data-cid="' + c.id + '"><b>' + c.cargo + ' · ' + c.weight + ' كجم' + (c.urgent ? ' · مستعجل' : '') + '</b><span>' + stName(c.from) + ' → ' + stName(c.to) + (c.deadline ? ' · قبل ' + clockText(c.deadline) : '') + '</span><i>' + c.pay + ' ج</i></div>';
   });
   if (!sim.contracts.length) h += '<div class="st">مفيش عقود — اسافر مدينة تانية أو استنى</div>';
   h += '</div>';
@@ -403,6 +420,23 @@ export function openSettingsPanel() {
   const r = document.querySelector('#settingsSheet .card[data-rain]');
   if (r) r.onclick = function () { sim.settings.rain = !sim.settings.rain; saveSim(); applyWeather(true); openSettingsPanel(); };
   $('#stBack').onclick = openMenu;
+}
+
+export function testContract() {
+  const out = [];
+  if (!sim.active && sim.contracts.length) acceptContract(sim.contracts[0].id);
+  const a = sim.active;
+  if (!a) return 'no active contract';
+  out.push('active ' + a.from + '->' + a.to + ' pay ' + a.pay);
+  const st1 = WORLD.stations[a.from];
+  BUS.pos.set(st1.x - 3, 0, st1.z); BUS.speed = 0; BUS.sync();
+  checkContract();
+  out.push('pickup carried=' + a.carried);
+  const st2 = WORLD.stations[a.to];
+  BUS.pos.set(st2.x - 3, 0, st2.z); BUS.speed = 0; BUS.sync();
+  checkContract();
+  out.push('drop active=' + !!sim.active + ' money=' + eco.money + ' led=' + eco.ledger.length + ' last=' + (eco.ledger[0] ? eco.ledger[0].r : '-'));
+  return out.join(' | ');
 }
 
 export function activeContractText() {
