@@ -31,10 +31,17 @@ $('#i5').innerHTML = ICONS.fuel;
 $('#i6').innerHTML = ICONS.pin;
 
 const app = $('#app');
-const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
-renderer.setPixelRatio(pixelRatio);
-renderer.setSize(window.innerWidth, window.innerHeight);
+let configuredFar = 520, configuredTraffic = 10;
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
+let basePixelRatio = Math.min(window.devicePixelRatio || 1, 1.35);
+let renderScale = 1;
+let pixelRatio = basePixelRatio;
+function applyRenderScale() {
+  pixelRatio = Math.max(0.65, Math.min(2, basePixelRatio * renderScale));
+  renderer.setPixelRatio(pixelRatio);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+}
+applyRenderScale();
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -54,12 +61,13 @@ const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0, rid
 initSim(scene, world, bus, {
   clock: function () { return state.clock; },
   quality: function (q) {
-    const pr = q === 'low' ? 0.7 : q === 'med' ? Math.min(window.devicePixelRatio || 1, 1.4) : Math.min(window.devicePixelRatio || 1, 2);
-    pixelRatio = pr;
-    renderer.setPixelRatio(pr);
-    camera.far = q === 'low' ? 280 : q === 'med' ? 520 : 800;
+    renderScale = q === 'low' ? 0.7 : q === 'med' ? 0.9 : 1;
+    configuredFar = q === 'low' ? 300 : q === 'med' ? 520 : 800;
+    configuredTraffic = q === 'low' ? 6 : q === 'med' ? 10 : 12;
+    applyRenderScale();
+    camera.far = configuredFar;
     camera.updateProjectionMatrix();
-    if (world.setTrafficLimit) world.setTrafficLimit(q === 'low' ? 6 : 12);
+    if (world.setTrafficLimit) world.setTrafficLimit(configuredTraffic);
   }
 });
 applyWeather(true);
@@ -555,8 +563,11 @@ function composeInput() {
 }
 
 let emptyWarned = false, wasSheetOpen = false, crashWarn = false, crashCooldown = 0;
-let last = 0, frames = 0, fpsAcc = 0, quality = 1, saveTimer = 0;
+let last = 0, frames = 0, fpsAcc = 0, saveTimer = 0;
+let pageVisible = !document.hidden;
+let qualityBad = 0, qualityGood = 0;
 function animate(ts) {
+  if (!pageVisible) return;
   requestAnimationFrame(animate);
   if (!last) last = ts;
   let dt = (ts - last) / 1000;
@@ -610,15 +621,25 @@ function animate(ts) {
   renderer.render(scene, camera);
 
   frames++; fpsAcc += dt;
-  if (fpsAcc > 2) {
+  if (fpsAcc > 2.5) {
     const fps = frames / fpsAcc;
-    if (fps < 26 && quality > 0.6) {
-      quality = 0.6;
-      pixelRatio = Math.min(pixelRatio, 1);
-      renderer.setPixelRatio(pixelRatio);
-      camera.far = Math.min(camera.far, 380);
+    if (fps < 31) { qualityBad++; qualityGood = 0; }
+    else if (fps > 53) { qualityGood++; qualityBad = 0; }
+    else { qualityBad = Math.max(0, qualityBad - 1); qualityGood = 0; }
+    if (qualityBad >= 2 && renderScale > 0.68) {
+      renderScale = Math.max(0.68, renderScale - 0.14);
+      applyRenderScale();
+      camera.far = Math.min(configuredFar, renderScale < 0.85 ? 360 : configuredFar);
       camera.updateProjectionMatrix();
-      if (world.setTrafficLimit) world.setTrafficLimit(8);
+      if (world.setTrafficLimit) world.setTrafficLimit(Math.max(5, configuredTraffic - 4));
+      qualityBad = 0;
+    } else if (qualityGood >= 5 && renderScale < 1) {
+      renderScale = Math.min(1, renderScale + 0.1);
+      applyRenderScale();
+      camera.far = configuredFar;
+      camera.updateProjectionMatrix();
+      if (world.setTrafficLimit) world.setTrafficLimit(configuredTraffic);
+      qualityGood = 0;
     }
     frames = 0; fpsAcc = 0;
   }
@@ -627,8 +648,25 @@ function animate(ts) {
 window.addEventListener('resize', function () {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  applyRenderScale();
 });
+
+// إيقاف الحلقة والرسم لما التبويب يختفي + حفظ تلقائي
+document.addEventListener('visibilitychange', function () {
+  pageVisible = !document.hidden;
+  last = 0;
+  if (!pageVisible) {
+    pedals.gas = 0; pedals.brake = 0; input.throttle = 0; input.brake = 0;
+    Object.keys(keys).forEach(function (k) { keys[k] = false; });
+    dragging = false;
+    if (actx && actx.state === 'running') actx.suspend();
+    save();
+  } else {
+    if (actx && audioOn) actx.resume();
+    requestAnimationFrame(animate);
+  }
+});
+window.addEventListener('pagehide', save);
 
 loadSave();
 updateHud();
