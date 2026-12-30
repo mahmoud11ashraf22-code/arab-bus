@@ -169,7 +169,7 @@ export function createBus(scene) {
   bus.speed = 0;
   bus.steer = 0;
   bus.maxSpeed = 27;
-  bus.accel = 3.6;
+  bus.accel = 4.1;
   bus.brakePower = 8.5;
   bus.roll = 0;
   bus.pitch = 0;
@@ -196,7 +196,7 @@ export function createBus(scene) {
     const targetSteer = steerIn * 0.5;
     bus.steer += (targetSteer - bus.steer) * Math.min(1, dt * 6);
     if (Math.abs(bus.speed) > 0.2) {
-      const yawRate = (bus.speed / 3.1) * Math.tan(bus.steer);
+      const yawRate = (bus.speed / 3.1) * Math.tan(bus.steer) * (1 - 0.22 * Math.min(1, Math.abs(bus.speed) / bus.maxSpeed));
       bus.yaw -= yawRate * dt;
     }
 
@@ -209,10 +209,10 @@ export function createBus(scene) {
         bus.speed -= bus.brakePower * brake * dt;
         if (bus.speed < 0) bus.speed = 0;
       } else if (throttle === 0) {
-        bus.speed -= bus.accel * 0.32 * brake * dt;   // رجوع للخلف
+        bus.speed -= bus.accel * 0.40 * brake * dt;   // رجوع للخلف
       }
     }
-    const fr = 0.55 * Math.abs(bus.speed) * 0.06 + 0.35;
+    const fr = 0.55 * Math.abs(bus.speed) * 0.06 + 0.30;
     bus.speed -= Math.sign(bus.speed) * fr * dt;
     if (Math.abs(bus.speed) < 0.03 && throttle === 0 && brake === 0) bus.speed = 0;
     if (bus.speed > bus.maxSpeed) bus.speed = bus.maxSpeed;
