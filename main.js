@@ -57,7 +57,7 @@ function applyLook() {
 }
 applyLook();
 
-const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0, riders: [] };
+const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0, riders: [], comfort: 100 };
 initSim(scene, world, bus, {
   clock: function () { return state.clock; },
   quality: function (q) {
@@ -93,6 +93,7 @@ function loadSave() {
     state.served = !!s.served;
     state.cam = s.cam || 0;
     state.stationIdx = s.stationIdx || 0;
+    state.comfort = (typeof s.comfort === 'number') ? Math.max(0, Math.min(100, s.comfort)) : 100;
     bus.sync();
     if (state.served) world.passengers.forEach(function (p) { p.visible = false; });
   } catch (e) { }
@@ -102,7 +103,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       x: bus.pos.x, z: bus.pos.z, yaw: bus.yaw,
-      pax: state.pax, clock: state.clock, served: state.served, cam: state.cam, stationIdx: state.stationIdx, riders: state.riders
+      pax: state.pax, clock: state.clock, served: state.served, cam: state.cam, stationIdx: state.stationIdx, riders: state.riders, comfort: state.comfort
     }));
   } catch (e) { }
 }
@@ -333,6 +334,12 @@ function updateHud() {
   }
   const fc = $('#fuelChip');
   if (fc) fc.classList.toggle('low', eco.fuel / Math.max(1, currentVehicle().tank) < 0.2);
+  const cf = $('#comfortFill'), ch = $('#hComfort');
+  if (cf) cf.style.width = Math.round(state.comfort) + '%';
+  if (ch) {
+    ch.textContent = Math.round(state.comfort) + '%';
+    ch.style.color = state.comfort < 35 ? '#ff8b74' : state.comfort < 60 ? '#ffd977' : '#8ef0c9';
+  }
   // تنبيه مطب قدام
   const bw = $('#bumpWarn');
   if (bw && world.bumps) {
@@ -436,6 +443,23 @@ function checkHailers() {
   }
 }
 
+
+// ===== رضا الركاب: بيتعب من الفرملة الجامدة والخبطات والمطبات السريعة، وبيرجع بالسواقة الهادية
+let comfortDirty = false;
+function updateComfort(dt) {
+  const kmh = Math.abs(bus.speedKmh());
+  const before = state.comfort;
+  if (input.brake > 0.5 && kmh > 28) state.comfort -= dt * 7;
+  else if (kmh > 4) state.comfort += dt * 1.6;
+  else state.comfort += dt * 0.6;
+  state.comfort = Math.max(0, Math.min(100, state.comfort));
+  if (Math.abs(state.comfort - before) > 0.0001) comfortDirty = true;
+}
+function comfortHit(amount) {
+  state.comfort = Math.max(0, Math.min(100, state.comfort - amount));
+  comfortDirty = true;
+}
+
 function checkRoadEvents(dt) {
   if (fuelCooldown > 0) fuelCooldown -= dt;
   const z = bus.pos.z;
@@ -453,11 +477,13 @@ function checkRoadEvents(dt) {
             } else if (kmh < 45) {                // متوسط: هزة وضرر بسيط
               bus.speed *= 0.9;
               addWear(0.4);
+              comfortHit(3);
               bumpJolt = Math.max(bumpJolt, 0.11);
               toast('مطب — هدّي السرعة');
             } else {                              // سريع: خبطة جامدة
               bus.speed *= 0.8;
               addWear(2.6);
+              comfortHit(9);
               bumpJolt = Math.max(bumpJolt, 0.2);
               toast('مطب بسرعة! الركاب اتضايقوا والعربية اتأذت');
               if (navigator.vibrate) navigator.vibrate(140);
@@ -566,10 +592,11 @@ function openStation(st, idx) {
     if (dropped) {
       state.riders = stay;
       state.pax = state.riders.length;
-      const tip = dropped * 3;
-      earn(tip, 'إكرامية نزول ' + dropped + ' راكب في ' + st.name);
+      const cmf = 0.6 + 0.8 * Math.max(0, Math.min(100, state.comfort)) / 100;   // ٠.٦ → ١.٤ حسب رضا الركاب
+      const tip = Math.max(1, Math.round(dropped * 3 * cmf));
+      earn(tip, 'إكرامية نزول ' + dropped + ' راكب في ' + st.name + (cmf > 1.05 ? ' · ركاب مبسوطين' : cmf < 0.8 ? ' · ركاب متضايقين' : ''));
       addXp(dropped * 3); goalAdd(dropped);
-      toast('نزّل ' + dropped + ' راكب — ' + tip + ' ج');
+      toast('نزّل ' + dropped + ' راكب — ' + tip + ' ج' + (cmf < 0.8 ? ' (الركاب متضايقين)' : cmf > 1.15 ? ' (إكرامية حلوة!)' : ''));
       save();
     }
   }
@@ -761,6 +788,7 @@ function animate(ts) {
     if (near.d < 3.2 && Math.abs(bus.speed) > 2 && crashCooldown <= 0) {
       bus.speed *= 0.75;
       addWear(dt * 1.6);
+      comfortHit(7);
       crashCooldown = 1.6;
       if (near.car) {   // دفع بسيط بعيد عن العربية عشان ماتقفلش الأتوبيس
         const side = bus.pos.x >= near.car.mesh.position.x ? 1 : -1;
@@ -769,6 +797,7 @@ function animate(ts) {
       if (!crashWarn) { crashWarn = true; toastEco('خبطة! خد بالك من العربيات'); setTimeout(function () { crashWarn = false; }, 2500); }
     }
   }
+  updateComfort(dt);
   updateEngine(bus.speedKmh(), input.throttle);
   updateSkid(bus.speedKmh(), input.brake, Math.abs(bus.speed));
   updateSim(dt, state.clock);
