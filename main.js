@@ -370,7 +370,7 @@ function nearestStation() {
   for (let i = 0; i < list.length; i++) {
     const dz = Math.abs(bus.pos.z - list[i].z);
     const dx = Math.abs(bus.pos.x - list[i].x);
-    if (dz < 14 && dx < 13) {
+    if (dz < 16 && dx < 22) {
       if (!best || dz < best.dz) best = { st: list[i], idx: i, dz: dz, dx: dx };
     }
   }
@@ -379,7 +379,7 @@ function nearestStation() {
 function checkStation() {
   const hit = nearestStation();
   if (!hit) { atStation = false; stationSkip = false; return; }
-  if (!atStation && !stationSkip && hit.dz < 8 && hit.dx < 12 && bus.speed < 0.35) {
+  if (!atStation && !stationSkip && hit.dz < 8 && hit.dx < 18 && bus.speed < 0.35) {
     atStation = true;
     openStation(hit.st, hit.idx);
   }
