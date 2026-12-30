@@ -293,7 +293,7 @@ function nextStation() {
   if (!list.length) return null;
   return list[state.stationIdx % list.length];
 }
-let fuelCooldown = 0, fuelOpen = false;
+let fuelCooldown = 0, fuelOpen = false, fuelDeclined = false;
 function openFuel() {
   fuelOpen = true;
   const cost = Math.round(refuelCost());
@@ -312,7 +312,7 @@ function openFuel() {
   };
   $('#btnFuelClose').onclick = function () {
     $('#stationSheet').classList.remove('on');
-    fuelOpen = false; fuelCooldown = 8;
+    fuelOpen = false; fuelCooldown = 30; fuelDeclined = true;
   };
 }
 
@@ -368,9 +368,11 @@ function checkRoadEvents(dt) {
       }
     });
   }
-  if (world.fuelStation && !fuelOpen && fuelCooldown <= 0 && Math.abs(bus.speed) < 0.35) {
+  if (world.fuelStation) {
     const d = Math.hypot(bus.pos.x - world.fuelStation.x, z - world.fuelStation.z);
-    if (d < world.fuelStation.radius) openFuel();
+    if (d > world.fuelStation.radius + 5) fuelDeclined = false;
+    const needFuel = eco.fuel < currentVehicle().tank * 0.9;
+    if (!fuelOpen && !fuelDeclined && needFuel && fuelCooldown <= 0 && Math.abs(bus.speed) < 0.35 && d < world.fuelStation.radius) openFuel();
   }
 }
 
