@@ -404,7 +404,7 @@ function openStation(st, idx) {
   html += '<button class="btn ghost" id="btnSkip">كمّل من غير ما تركب حد</button>';
   $('#stationInner').innerHTML = html;
   $('#stationSheet').classList.add('on');
-  $('#btnBoard').onclick = function () { boardPassengers(st); };
+  $('#btnBoard').onclick = function () { boardPassengers(st, idx); };
   $('#btnSkip').onclick = function () {
     $('#stationSheet').classList.remove('on');
     atStation = false;
@@ -413,7 +413,7 @@ function openStation(st, idx) {
   };
 }
 
-function boardPassengers(st) {
+function boardPassengers(st, idx) {
   if (boarding) return;
   boarding = true;
   $('#stationSheet').classList.remove('on');
