@@ -433,7 +433,10 @@ function checkHailers() {
         if (k < 1) requestAnimationFrame(walk);
         else { m.visible = false; setTimeout(function () { world.respawnHailer(m); }, 25000); }
       })();
-      state.pax = Math.min(currentVehicle().cap, state.pax + 1);
+      if (paxSeats() < currentVehicle().cap) {
+        state.riders.push({ d: m.userData.dest, f: fare, s: 1, m: 1, t: 'normal' });
+        state.pax = paxSeats();
+      }
       earn(fare, 'راكب من الشارع — ' + m.userData.dest); addXp(4); goalAdd(1);
       beep(760, 0.08, 'sine');
       toast('ركب راكب من الشارع — ' + fare + ' ج');
@@ -579,6 +582,12 @@ function checkStation() {
   }
 }
 
+function paxSeats() {
+  let n = 0;
+  (state.riders || []).forEach(function (r) { n += (r && r.s) || 1; });
+  return n;
+}
+
 let boarding = false;
 function openStation(st, idx) {
   const list = st.pax.filter(function (p) { return p.visible; });
@@ -587,15 +596,16 @@ function openStation(st, idx) {
   let dropped = 0;
   if (state.riders && state.riders.length) {
     const stay = [];
+    let tipUnits = 0;
     state.riders.forEach(function (r) {
-      if (short.indexOf(r.d) >= 0 || r.d.indexOf(short) >= 0) dropped++;
+      if (short.indexOf(r.d) >= 0 || r.d.indexOf(short) >= 0) { dropped++; tipUnits += (r.m || 1); }
       else stay.push(r);
     });
     if (dropped) {
       state.riders = stay;
-      state.pax = state.riders.length;
+      state.pax = paxSeats();
       const cmf = 0.6 + 0.8 * Math.max(0, Math.min(100, state.comfort)) / 100;   // ٠.٦ → ١.٤ حسب رضا الركاب
-      const tip = Math.max(1, Math.round(dropped * 3 * cmf));
+      const tip = Math.max(1, Math.round(tipUnits * 3 * cmf));
       earn(tip, 'إكرامية نزول ' + dropped + ' راكب في ' + st.name + (cmf > 1.05 ? ' · ركاب مبسوطين' : cmf < 0.8 ? ' · ركاب متضايقين' : ''));
       addXp(dropped * 3); goalAdd(dropped);
       toast('نزّل ' + dropped + ' راكب — ' + tip + ' ج' + (cmf < 0.8 ? ' (الركاب متضايقين)' : cmf > 1.15 ? ' (إكرامية حلوة!)' : ''));
@@ -609,11 +619,15 @@ function openStation(st, idx) {
   let html = '<h2>' + ICONS.pin + ' ' + st.name + '</h2><div class="st">' + list.length + ' راكب مستنيين على الرصيف' +
     (dropped ? ' · نزّل ' + dropped + ' هنا' : '') + '</div>';
   list.forEach(function (p) {
-    total += p.userData.fare;
-    html += '<div class="pax"><div class="av">' + ICONS.person + '</div><div><b>' + p.userData.name +
-      '</b><span>رايح ' + p.userData.dest + ' · ' + p.userData.fare + ' ج</span></div></div>';
+    const u = p.userData;
+    const mult = u.mult || 1, seats = u.seats || 1;
+    total += Math.round(u.fare * mult);
+    const extra = u.note ? ' · ' + u.icon + ' ' + u.note : '';
+    const seatTxt = seats > 1 ? ' · بياخد ' + seats + ' أماكن' : '';
+    html += '<div class="pax"><div class="av">' + ICONS.person + '</div><div><b>' + u.name +
+      '</b><span>رايح ' + u.dest + ' · ' + Math.round(u.fare * mult) + ' ج' + extra + seatTxt + '</span></div></div>';
   });
-  html += '<div class="st">إجمالي الأجرة: ' + total + ' ج · سعة العربية ' + cap + ' راكب</div>';
+  html += '<div class="st">إجمالي الأجرة: ' + total + ' ج · سعة العربية ' + cap + ' مكان · فاضي ' + room + '</div>';
   html += '<button class="btn" id="btnBoard">افتح الأبواب واركّب الركاب</button>';
   html += '<button class="btn ghost" id="btnSkip">كمّل من غير ما تركب حد</button>';
   $('#stationInner').innerHTML = html;
@@ -633,13 +647,20 @@ function boardPassengers(st, idx) {
   $('#stationSheet').classList.remove('on');
   beep(880, 0.1, 'sine'); setTimeout(function () { beep(1180, 0.1, 'sine'); }, 100);
   const cap = currentVehicle().cap;
-  const room = Math.max(0, cap - state.pax);
-  const list = st.pax.filter(function (p) { return p.visible; }).slice(0, room);
+  let seatsLeft = Math.max(0, cap - state.pax);
+  const list = [];
+  st.pax.filter(function (p) { return p.visible; }).forEach(function (p) {
+    const need = p.userData.seats || 1;
+    if (need <= seatsLeft) { seatsLeft -= need; list.push(p); }   // الراكب اللي مكانه مش فاضي بيستنى المرة الجاية
+  });
   let i = 0, total = 0;
   (function step() {
     if (i >= list.length) {
-      list.forEach(function (p) { state.riders.push({ d: p.userData.dest, f: p.userData.fare }); });
-      state.pax = state.riders.length;
+      list.forEach(function (p) {
+        const u = p.userData;
+        state.riders.push({ d: u.dest, f: Math.round(u.fare * (u.mult || 1)), s: u.seats || 1, m: u.mult || 1, t: u.type || 'normal' });
+      });
+      state.pax = paxSeats();
       boarding = false;
       if (total > 0) { earn(total, 'أجرة ' + list.length + ' راكب من ' + st.name); addXp(list.length * 5); goalAdd(list.length); }
       const fee = 3;
@@ -650,7 +671,7 @@ function boardPassengers(st, idx) {
       return;
     }
     const p = list[i++];
-    total += p.userData.fare;
+    total += Math.round(p.userData.fare * (p.userData.mult || 1));
     const target = new THREE.Vector3(bus.pos.x + 0.2, 0.2, bus.pos.z + 1.6);
     const start = p.position.clone();
     const t0 = performance.now();
