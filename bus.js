@@ -225,7 +225,7 @@ export function createBus(scene) {
     if (bus.pos.x > limit) { bus.pos.x = limit; bus.speed *= 0.55; }
     if (bus.pos.x < -limit) { bus.pos.x = -limit; bus.speed *= 0.55; }
     if (bus.pos.z > 55) { bus.pos.z = 55; bus.speed = 0; }
-    if (bus.pos.z < -540) { bus.pos.z = -540; bus.speed = 0; }
+    if (bus.pos.z < -540) { bus.pos.z = 44; bus.loop = (bus.loop || 0) + 1; }
 
     const targetRoll = -bus.steer * Math.min(1, bus.speed / 12) * 0.12;
     bus.roll += (targetRoll - bus.roll) * Math.min(1, dt * 5);
