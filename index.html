@@ -23,6 +23,10 @@ canvas{display:block;width:100%;height:100%}
   font-size:12.5px;font-weight:800;backdrop-filter:blur(6px);white-space:nowrap;display:flex;align-items:center;gap:5px}
 .chip b{color:#ffd977;font-size:14px}
 .chip .ico{width:15px;height:15px;color:#5cf0d4}
+.bumpwarn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 52px);left:50%;transform:translateX(-50%) translateY(-6px);
+  background:rgba(255,180,60,.92);color:#3a2400;font-weight:900;font-size:12.5px;padding:5px 12px;border-radius:11px;
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:9;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.bumpwarn.on{opacity:1;transform:translateX(-50%) translateY(0)}
 .speedo{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 210px);width:92px;height:92px;border-radius:50%;
   background:radial-gradient(circle at 50% 40%,rgba(10,30,40,.85),rgba(4,12,18,.9));
   border:1.5px solid rgba(46,230,197,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -179,6 +183,7 @@ h3.sec{font-size:14px;font-weight:900;margin:14px 0 8px;color:#5cf0d4}
     <div class="chip"><span class="ico" id="i4"></span><b id="hMoney">0</b></div>
     <div class="chip" id="fuelChip"><span class="ico" id="i5"></span><b id="hFuel">100</b></div>
   </div>
+  <div id="bumpWarn" class="bumpwarn"></div>
   <div id="hContract" class="contractbar"></div>
   <div id="goalPanel"><span>هدف اليوم · <b id="hGoal">0/6</b></span><div id="goalTrack"><i id="goalFill"></i></div></div>
   <div id="routePanel" role="button" aria-label="الخريطة المصغرة — افتح خريطة المدن"><canvas id="routeMap" width="308" height="172"></canvas><span id="routeNext">الموقف التالي</span></div>
