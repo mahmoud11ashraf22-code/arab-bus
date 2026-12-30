@@ -498,6 +498,25 @@ function checkRoadEvents(dt) {
       } else if (Math.abs(z - b.z) > 5) b.hit = false;
     });
   }
+  if (world.checkpoints) {
+    world.checkpoints.forEach(function (c) {
+      const dz = Math.abs(z - c.z);
+      if (dz < 2.4 && !c.cool) {
+        c.cool = true;
+        const kmh = Math.abs(bus.speedKmh());
+        if (kmh > 40) {
+          const fine = 15;
+          if (spend(fine, 'غرامة لجنة — سرعة زايدة')) toast('لجنة! غرامة ' + fine + ' ج — كنت سريع');
+          else toast('لجنة! كنت سريع ومفيش فلوس للغرامة');
+          comfortHit(6);
+          bus.speed *= 0.9;
+          if (navigator.vibrate) navigator.vibrate(90);
+        } else {
+          toast('اللجنة — عديت تمام');
+        }
+      } else if (dz > 9) c.cool = false;
+    });
+  }
   if (world.barriers) {
     world.barriers.forEach(function (b) {
       if (Math.hypot(bus.pos.x - b.x, z - b.z) < 3.3 && Math.abs(bus.speed) > 2.5) {
