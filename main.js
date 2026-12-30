@@ -264,14 +264,18 @@ function clockText() {
 function updateHud() {
   hSpeed.textContent = Math.round(bus.speedKmh());
   hTime.textContent = clockText();
-  const st = nextStation();
+  const st = nearestStationAny();
   if (st) {
     const d = Math.hypot(bus.pos.x - st.x, bus.pos.z - st.z);
     hStop.textContent = st.name.replace('موقف ', '') + ' · ' + Math.round(d) + 'م';
   } else hStop.textContent = '—';
   hPax.textContent = state.pax + '/' + currentVehicle().cap;
   const ct = activeContractText();
-  if (ct) hStop.textContent = ct;
+  const cbar = $('#hContract');
+  if (cbar) {
+    if (ct) { if (cbar.textContent !== ct) cbar.textContent = ct; cbar.classList.add('on'); }
+    else cbar.classList.remove('on');
+  }
   const hc = $('#hCity'); if (hc) hc.textContent = cityName();
   hud();
 }
@@ -364,6 +368,15 @@ function checkRoadEvents(dt) {
 }
 
 let stationSkip = false;
+function nearestStationAny() {
+  const list = world.stations || [];
+  let best = null, bd = 1e9;
+  for (let i = 0; i < list.length; i++) {
+    const d = Math.hypot(bus.pos.x - list[i].x, bus.pos.z - list[i].z);
+    if (d < bd) { bd = d; best = list[i]; }
+  }
+  return best;
+}
 function nearestStation() {
   const list = world.stations || [];
   let best = null;
