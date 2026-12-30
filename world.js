@@ -389,6 +389,21 @@ export function buildWorld(scene) {
     world.bumps.push({ z: z, mesh: b });
   });
 
+  // ===== لجنة مرور: تعديها بالراحة أو تدفع غرامة =====
+  world.checkpoints = [];
+  (function () {
+    const g = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.0, 0.35), new THREE.MeshLambertMaterial({ color: '#2b3a44' }));
+    post.position.set(ROAD_W * 0.34, 1.5, 0); g.add(post);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.05, 0.12), new THREE.MeshLambertMaterial({ color: '#1b6fb5' }));
+    sign.position.set(ROAD_W * 0.34, 2.55, 0.12); g.add(sign);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.16, 0.16), new THREE.MeshLambertMaterial({ color: '#e0e6e8' }));
+    arm.position.set(ROAD_W * 0.34 - 0.9, 2.0, 0); g.add(arm);
+    g.position.set(0, 0, -200);
+    G.add(g);
+    world.checkpoints.push({ z: -200, group: g, cool: false });
+  })();
+
   world.barriers = [];
   [[-160, 1], [-345, -1]].forEach(function (p) {
     const g = new THREE.Group();
