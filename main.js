@@ -364,21 +364,32 @@ function checkRoadEvents(dt) {
 }
 
 let stationSkip = false;
+function nearestStation() {
+  const list = world.stations || [];
+  let best = null;
+  for (let i = 0; i < list.length; i++) {
+    const dz = Math.abs(bus.pos.z - list[i].z);
+    const dx = Math.abs(bus.pos.x - list[i].x);
+    if (dz < 14 && dx < 13) {
+      if (!best || dz < best.dz) best = { st: list[i], idx: i, dz: dz, dx: dx };
+    }
+  }
+  return best;
+}
 function checkStation() {
-  const st = nextStation();
-  if (!st) return;
-  const d = Math.hypot(bus.pos.x - st.x, bus.pos.z - st.z);
-  if (d > st.radius + 6) { atStation = false; stationSkip = false; return; }
-  if (!atStation && !stationSkip && d < 8 && bus.speed < 0.35) {
+  const hit = nearestStation();
+  if (!hit) { atStation = false; stationSkip = false; return; }
+  if (!atStation && !stationSkip && hit.dz < 8 && hit.dx < 12 && bus.speed < 0.35) {
     atStation = true;
-    openStation(st);
+    openStation(hit.st, hit.idx);
   }
 }
 
 let boarding = false;
-function openStation(st) {
+function openStation(st, idx) {
   const list = st.pax.filter(function (p) { return p.visible; });
-  if (!list.length) { state.stationIdx++; return; }
+  const nStations = (world.stations || []).length || 1;
+  if (!list.length) { state.stationIdx = ((idx || 0) + 1) % nStations; return; }
   const cap = currentVehicle().cap;
   const room = Math.max(0, cap - 0);
   let total = 0;
@@ -417,7 +428,7 @@ function boardPassengers(st) {
       if (total > 0) { earn(total, 'أجرة ' + list.length + ' راكب من ' + st.name); addXp(list.length * 5); goalAdd(list.length); }
       const fee = 3;
       if (!spend(fee, 'رسوم موقف ' + st.name)) { /* مفيش فلوس للرسوم */ }
-      state.stationIdx++;
+      state.stationIdx = ((idx || 0) + 1) % ((world.stations || []).length || 1);
       save();
       toast('ركب ' + list.length + ' راكب — حصّلت ' + total + ' ج');
       return;
