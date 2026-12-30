@@ -393,6 +393,7 @@ function checkRoadEvents(dt) {
           b.hit = true;
           bus.speed *= 0.86;
           addWear(0.35);
+          bumpJolt = Math.min(0.16, 0.05 + Math.abs(bus.speed) * 0.006);
           toast('مطب — هدّي السرعة');
         }
       } else if (Math.abs(z - b.z) > 5) b.hit = false;
@@ -576,6 +577,7 @@ const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3();
 let lastBusZ = 0;
 function updateCamera(dt) {
+  if (bumpJolt > 0) bumpJolt = Math.max(0, bumpJolt - dt * 0.9);
   if (Math.abs(bus.pos.z - lastBusZ) > 90) {
     camPos.set(bus.pos.x, 4.9, bus.pos.z + 11);
     camTarget.set(bus.pos.x, 1.7, bus.pos.z - 6);
@@ -592,6 +594,7 @@ function updateCamera(dt) {
     const back = new THREE.Vector3(-fwd.x, 0, -fwd.z).multiplyScalar(9 + currentVehicle().len * 0.9);
     camPos.lerp(new THREE.Vector3(bus.pos.x + back.x, 4.9, bus.pos.z + back.z), Math.min(1, dt * 4.5));
     camera.position.copy(camPos);
+    if (bumpJolt > 0) camera.position.y -= bumpJolt * (0.6 + Math.random() * 0.8);
     camTarget.lerp(new THREE.Vector3(bus.pos.x + fwd.x * 6, 1.7, bus.pos.z + fwd.z * 6), Math.min(1, dt * 6));
     camera.lookAt(camTarget);
   } else {
@@ -632,7 +635,7 @@ function composeInput() {
 let emptyWarned = false, wasSheetOpen = false, crashWarn = false, crashCooldown = 0;
 let last = 0, frames = 0, fpsAcc = 0, saveTimer = 0;
 let pageVisible = !document.hidden;
-let qualityBad = 0, qualityGood = 0, mapAccumulator = 0;
+let qualityBad = 0, qualityGood = 0, mapAccumulator = 0, bumpJolt = 0;
 function animate(ts) {
   if (!pageVisible) return;
   requestAnimationFrame(animate);
