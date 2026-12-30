@@ -333,6 +333,13 @@ export function buildWorld(scene) {
   ];
   const paxCols = ['#e0533f', '#3f6de0', '#2f9d6b'];
   const paxNames = ['أحمد', 'منى', 'سيد', 'هدى', 'كريم', 'نور'];
+  // أنواع الركاب: بيأثروا على السعة والإكرامية
+  const PAX_TYPES = [
+    { id: 'normal', icon: '',   seats: 1, mult: 1.0, note: '' },
+    { id: 'bag',    icon: '🧳', seats: 2, mult: 1.5, note: 'شنطة كبيرة' },
+    { id: 'wheel',  icon: '♿', seats: 2, mult: 1.8, note: 'راكب بعجلة' },
+    { id: 'kid',    icon: '👶', seats: 1, mult: 0.7, note: 'طفل مع أمه' }
+  ];
   const dests = ['التحرير', 'رمسيس', 'المعادي', 'مدينة نصر', 'الهرم', 'الدقي'];
   world.stations = [];
   STOPS.forEach(function (st, si) {
@@ -356,10 +363,12 @@ export function buildWorld(scene) {
     for (let i = 0; i < st.pax; i++) {
       const m = makePassenger(paxCols[i % paxCols.length]);
       m.position.set(stationX - 0.6, 0.2, st.z + 2.2 - i * 1.9);
+      const ty = PAX_TYPES[(si * 3 + i * 5 + 1) % PAX_TYPES.length];
       m.userData = {
         name: paxNames[(si * 2 + i) % paxNames.length],
         dest: dests[(si + i * 2) % dests.length],
         fare: 6 + Math.round((si + 1) * 2.5 + i * 1.5),
+        type: ty.id, icon: ty.icon, seats: ty.seats, mult: ty.mult, note: ty.note,
         waiting: true, home: m.position.clone()
       };
       G.add(m);
@@ -409,6 +418,7 @@ export function buildWorld(scene) {
       name: paxNames[(i + 3) % paxNames.length],
       dest: dests[(i * 2 + 1) % dests.length],
       fare: 7 + Math.floor(Math.random() * 9),
+      type: 'normal', icon: '', seats: 1, mult: 1, note: '',
       hail: true, taken: false, homeZ: z
     };
     G.add(m);
