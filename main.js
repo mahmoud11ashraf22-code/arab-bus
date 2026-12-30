@@ -668,16 +668,15 @@ function animate(ts) {
       addWear(dt * (0.004 + Math.abs(bus.speed) * 0.0011));
       eco.odo += Math.abs(bus.speed) * dt;
     }
-    // مساعدة توقف: قريب من المحطة وسايب الدواسات → يهدي ويقف عندها (ولو وقف قبلها بمسافة صغيرة يزحف لها)
+    // مساعدة توقف: المحطة قدامك وسايب الدواسات → يهدي بسلاسة ويقف عندها
     const stA = nearestStation();
-    if (stA && !pedals.gas && !pedals.brake && stA.dx < 18 && stA.dz < 14) {
-      if (bus.speed > 0.6) {
-        const need = (bus.speed * bus.speed) / (2 * Math.max(1.5, stA.dz - 1.5));
-        bus.speed = Math.max(0, bus.speed - Math.min(4.5, Math.max(0.8, need)) * dt);
-      } else {
-        const target = Math.max(0, Math.min(1.6, (stA.dz - 5.5) * 0.55));
-        if (target > bus.speed) bus.speed = Math.min(target, bus.speed + 1.2 * dt);
-        else bus.speed = Math.max(target, bus.speed - 1.6 * dt);
+    if (stA && !pedals.gas && !pedals.brake && stA.dx < 18 && stA.dz < 30 && bus.speed > 0.02) {
+      const ahead = stA.st.z - bus.pos.z;            // سالب = المحطة قدام الأتوبيس
+      if (ahead < 2) {                               // لسه قدامنا أو عدّيناها بالظبط
+        const gap = Math.max(0.35, Math.abs(ahead) - 4.5);
+        const need = (bus.speed * bus.speed) / (2 * gap);
+        const dec = Math.min(6.5, Math.max(0.2, need));
+        bus.speed = Math.max(0, bus.speed - dec * dt);
       }
     }
     checkStation();
