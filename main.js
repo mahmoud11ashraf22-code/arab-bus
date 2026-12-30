@@ -595,7 +595,11 @@ function updateCamera(dt) {
     camPos.lerp(new THREE.Vector3(bus.pos.x + back.x, 4.9, bus.pos.z + back.z), Math.min(1, dt * 4.5));
     camera.position.copy(camPos);
     if (bumpJolt > 0) camera.position.y -= bumpJolt * (0.6 + Math.random() * 0.8);
-    camTarget.lerp(new THREE.Vector3(bus.pos.x + fwd.x * 6, 1.7, bus.pos.z + fwd.z * 6), Math.min(1, dt * 6));
+    // غطسة خفيفة عند الفرملة
+    const dip = Math.min(1, (input.brake || 0) * Math.min(1, Math.abs(bus.speed) / 8));
+    if (dip > 0.05) camera.position.y -= dip * 0.16;
+    const lookAhead = (input.steer || 0) * 3.2;
+    camTarget.lerp(new THREE.Vector3(bus.pos.x + fwd.x * 6 - fwd.z * lookAhead, 1.7, bus.pos.z + fwd.z * 6 + fwd.x * lookAhead), Math.min(1, dt * 6));
     camera.lookAt(camTarget);
   } else {
     const side = new THREE.Vector3(-fwd.z, 0, fwd.x).multiplyScalar(0.45);
