@@ -497,7 +497,20 @@ export function buildWorld(scene) {
     }
   };
   world.setTrafficLimit = function (n) {
-    for (let i = 0; i < world.traffic.length; i++) world.traffic[i].mesh.visible = i < n;
+    const cap = Math.min(n, world.diffCars || 12);
+    for (let i = 0; i < world.traffic.length; i++) world.traffic[i].mesh.visible = i < cap;
+  };
+  // صعوبة تدريجية: عربيات أكتر وأسرع مع مستويات اللاعب
+  world.setDifficulty = function (level) {
+    const lv = Math.max(1, level || 1);
+    world.diffCars = Math.min(12, 8 + Math.floor((lv - 1) / 2));
+    const sp = 1 + Math.min(0.35, (lv - 1) * 0.045);
+    for (let i = 0; i < world.traffic.length; i++) {
+      const t = world.traffic[i];
+      t.base = (12 + (i % 4) * 2.6) * sp;
+      t.speed = t.base;
+    }
+    world.setTrafficLimit(world.trafficCap || 12);
   };
   world.nearestTraffic = function (pos) {
     let best = 999, bm = null;
