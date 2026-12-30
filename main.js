@@ -333,6 +333,19 @@ function updateHud() {
   }
   const fc = $('#fuelChip');
   if (fc) fc.classList.toggle('low', eco.fuel / Math.max(1, currentVehicle().tank) < 0.2);
+  // تنبيه مطب قدام
+  const bw = $('#bumpWarn');
+  if (bw && world.bumps) {
+    const fwd = bus.forward();
+    let near = 0;
+    for (let i = 0; i < world.bumps.length; i++) {
+      const d = (world.bumps[i].z - bus.pos.z) * fwd.z;
+      if (d > 2 && d < 24 && (!near || d < near)) near = d;
+    }
+    const show = near > 0 && Math.abs(bus.speedKmh()) > 12;
+    bw.classList.toggle('on', show);
+    if (show) bw.textContent = 'مطب بعد ' + Math.round(near) + 'م';
+  }
   hTime.textContent = clockText();
   const st = nearestStationAny();
   if (st) {
@@ -429,12 +442,27 @@ function checkRoadEvents(dt) {
   if (world.bumps) {
     world.bumps.forEach(function (b) {
       if (Math.abs(z - b.z) < 1.4) {
-        if (!b.hit && Math.abs(bus.speed) > 3.5) {
-          b.hit = true;
-          bus.speed *= 0.86;
-          addWear(0.35);
-          bumpJolt = Math.min(0.16, 0.05 + Math.abs(bus.speed) * 0.006);
-          toast('مطب — هدّي السرعة');
+        if (!b.hit) {
+          const kmh = Math.abs(bus.speedKmh());
+          if (kmh > 6) {
+            b.hit = true;
+            if (kmh < 20) {                       // مطب هادي: هزة خفيفة ومفيش ضرر
+              bus.speed *= 0.96;
+              bumpJolt = Math.max(bumpJolt, 0.045);
+              toast('مطب — تمام، عديته هادي');
+            } else if (kmh < 45) {                // متوسط: هزة وضرر بسيط
+              bus.speed *= 0.9;
+              addWear(0.4);
+              bumpJolt = Math.max(bumpJolt, 0.11);
+              toast('مطب — هدّي السرعة');
+            } else {                              // سريع: خبطة جامدة
+              bus.speed *= 0.8;
+              addWear(2.6);
+              bumpJolt = Math.max(bumpJolt, 0.2);
+              toast('مطب بسرعة! الركاب اتضايقوا والعربية اتأذت');
+              if (navigator.vibrate) navigator.vibrate(140);
+            }
+          }
         }
       } else if (Math.abs(z - b.z) > 5) b.hit = false;
     });
