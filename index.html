@@ -18,7 +18,7 @@ html,body{height:100%;overflow:hidden;background:#0b1a24;color:#eaf6f8;font-fami
 canvas{display:block;width:100%;height:100%}
 /* ===== HUD ===== */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
-.top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;display:flex;gap:7px;align-items:flex-start}
+.top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-start}
 .chip{background:rgba(4,14,20,.62);border:1px solid rgba(46,230,197,.4);border-radius:13px;padding:6px 11px;
   font-size:12.5px;font-weight:800;backdrop-filter:blur(6px);white-space:nowrap;display:flex;align-items:center;gap:5px}
 .chip b{color:#ffd977;font-size:14px}
@@ -115,6 +115,16 @@ h3.sec{font-size:14px;font-weight:900;margin:14px 0 8px;color:#5cf0d4}
 .led i.in{color:#5cf0d4}
 .led i.out{color:#ff9d84}
 
+@media (max-width: 420px){
+  .chip{padding:5px 8px;font-size:11px;gap:4px;border-radius:11px}
+  .chip b{font-size:12px}
+  .chip .ico{width:13px;height:13px}
+  .chip .ico svg{width:13px;height:13px}
+}
+@media (max-width: 380px){
+  .chip{padding:4px 7px;font-size:10.5px}
+  .chip b{font-size:11px}
+}
 /* ===== phase 3: menu, contracts, company, map ===== */
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:4px 0 10px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:16px;
