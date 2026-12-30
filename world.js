@@ -324,8 +324,12 @@ export function buildWorld(scene) {
   const STOPS = [
     { z: -55,  name: 'موقف رمسيس',  pax: 2 },
     { z: -118, name: 'موقف العتبة',  pax: 3 },
-    { z: -210, name: 'محطة التحرير', pax: 2 },
-    { z: -305, name: 'موقف المعادي', pax: 3 }
+    { z: -185, name: 'محطة التحرير', pax: 2 },
+    { z: -250, name: 'موقف المعادي', pax: 3 },
+    { z: -315, name: 'موقف السيدة',  pax: 2 },
+    { z: -380, name: 'موقف الجيزة',  pax: 3 },
+    { z: -445, name: 'موقف الدقي',   pax: 2 },
+    { z: -510, name: 'موقف الهرم',   pax: 3 }
   ];
   const paxCols = ['#e0533f', '#3f6de0', '#2f9d6b'];
   const paxNames = ['أحمد', 'منى', 'سيد', 'هدى', 'كريم', 'نور'];
@@ -365,6 +369,75 @@ export function buildWorld(scene) {
     world.stations.push({ group: station, x: stationX, z: st.z, radius: 11, name: st.name, pax: list });
   });
   world.station = world.stations[1];
+
+  // ===== أحداث الطريق: مطبات، أعمال طريق، محطة بنزين =====
+  world.bumps = [];
+  [-95, -230, -400].forEach(function (z) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W * 0.88, 0.14, 0.9),
+      new THREE.MeshLambertMaterial({ color: '#e0b830' }));
+    b.position.set(0, 0.07, z);
+    G.add(b);
+    world.bumps.push({ z: z, mesh: b });
+  });
+
+  world.barriers = [];
+  [[-160, 1], [-345, -1]].forEach(function (p) {
+    const g = new THREE.Group();
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.9, 0.3), new THREE.MeshLambertMaterial({ color: '#f0a93a' }));
+    bar.position.y = 1.0; g.add(bar);
+    const bar2 = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.28, 0.3), new THREE.MeshLambertMaterial({ color: '#f6f2ea' }));
+    bar2.position.y = 0.55; g.add(bar2);
+    [-1.1, 1.1].forEach(function (o) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.0, 0.14), new THREE.MeshLambertMaterial({ color: '#8d969c' }));
+      leg.position.set(o, 0.5, 0); g.add(leg);
+    });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.7), new THREE.MeshLambertMaterial({ map: signTexture('أعمال طريق', '#b4551f') }));
+    sign.position.set(0, 1.75, 0); g.add(sign);
+    g.position.set(p[1] * 4.2, 0, p[0]);
+    G.add(g);
+    world.barriers.push({ x: p[1] * 4.2, z: p[0], mesh: g });
+  });
+
+  // ===== ركاب بيشاوروا على الرصيف =====
+  world.hailers = [];
+  const hailCols = ['#d9534f', '#4a7fd9', '#3fa06b', '#c9a227', '#8e6bbf', '#d97f3f'];
+  for (let i = 0; i < 6; i++) {
+    const m = makePassenger(hailCols[i % hailCols.length]);
+    const z = -30 - i * 82 - Math.random() * 20;
+    m.position.set(HALF_ROAD + 2.4, 0.2, z);
+    m.userData = {
+      name: paxNames[(i + 3) % paxNames.length],
+      dest: dests[(i * 2 + 1) % dests.length],
+      fare: 7 + Math.floor(Math.random() * 9),
+      hail: true, taken: false, homeZ: z
+    };
+    G.add(m);
+    world.hailers.push(m);
+  }
+  world.respawnHailer = function (m) {
+    m.visible = true;
+    m.userData.taken = false;
+    const z = -40 - Math.random() * 460;
+    m.position.set(HALF_ROAD + 2.4, 0.2, z);
+    m.userData.homeZ = z;
+    m.userData.fare = 7 + Math.floor(Math.random() * 9);
+  };
+
+  const fuel = new THREE.Group();
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.22, 4.2), new THREE.MeshLambertMaterial({ color: '#1f9d8b' }));
+  canopy.position.y = 3.4; fuel.add(canopy);
+  [[-2.6, -1.6], [2.6, -1.6], [-2.6, 1.6], [2.6, 1.6]].forEach(function (p) {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.4, 6), new THREE.MeshLambertMaterial({ color: '#cfd6d8' }));
+    c.position.set(p[0], 1.7, p[1]); fuel.add(c);
+  });
+  const pump = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.5, 0.5), new THREE.MeshLambertMaterial({ color: '#e23b2f' }));
+  pump.position.set(-2.2, 0.75, 0); fuel.add(pump);
+  const pump2 = pump.clone(); pump2.position.x = 2.2; fuel.add(pump2);
+  const fs = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.0), new THREE.MeshLambertMaterial({ map: signTexture('بنزين', '#b4231a') }));
+  fs.position.set(-3.2, 2.6, 0); fs.rotation.y = -Math.PI / 2; fuel.add(fs);
+  fuel.position.set(HALF_ROAD + 4.6, 0, -150);
+  G.add(fuel);
+  world.fuelStation = { x: HALF_ROAD + 4.6, z: -150, radius: 12 };
 
   // ===== mood / palette API (cities + weather) =====
   world.sky = sky;
