@@ -668,10 +668,15 @@ function animate(ts) {
       addWear(dt * (0.004 + Math.abs(bus.speed) * 0.0011));
       eco.odo += Math.abs(bus.speed) * dt;
     }
-    // مساعدة توقف: قريب من المحطة وبسرعة قليلة وسايب البنزين → يهدي لوحده ويقف عندها
+    // مساعدة توقف: قريب من المحطة وسايب الدواسات → يهدي ويقف عندها (ولو وقف قبلها بمسافة صغيرة يزحف لها)
     const stA = nearestStation();
-    if (stA && !pedals.gas && !pedals.brake && bus.speed > 0.12 && bus.speed < 5.5 && stA.dz < 12 && stA.dx < 18) {
-      bus.speed = Math.max(0, bus.speed - (1.6 + (12 - stA.dz) * 0.35) * dt);
+    if (stA && !pedals.gas && !pedals.brake && stA.dx < 18) {
+      if (bus.speed > 0.12 && bus.speed < 7 && stA.dz < 14) {
+        const need = (bus.speed * bus.speed) / (2 * Math.max(1.5, stA.dz - 1.5));
+        bus.speed = Math.max(0, bus.speed - Math.min(4.5, Math.max(0.8, need)) * dt);
+      } else if (bus.speed <= 0.12 && stA.dz > 4.5 && stA.dz < 14) {
+        bus.speed = Math.min(2.2, bus.speed + 1.3 * dt);   // زحف هادي لحد المحطة
+      }
     }
     checkStation();
     checkRoadEvents(dt);
