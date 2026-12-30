@@ -139,6 +139,20 @@ h3.sec{font-size:14px;font-weight:900;margin:14px 0 8px;color:#5cf0d4}
 #hContract{display:none;margin:6px 8px 0;padding:7px 12px;border-radius:12px;background:rgba(4,14,20,.78);
   border:1px solid rgba(46,230,197,.35);font-size:12px;font-weight:800;text-align:center;color:#dff7f2}
 #hContract.on{display:block}
+#routePanel{position:fixed;top:calc(env(safe-area-inset-top,0px) + 96px);right:8px;z-index:7;width:150px;padding:6px;border:1px solid rgba(46,230,197,.38);border-radius:15px;background:rgba(4,14,20,.72);backdrop-filter:blur(6px);pointer-events:auto;box-shadow:0 6px 20px rgba(0,0,0,.24)}
+#routeMap{display:block;width:100%;height:84px;border-radius:10px}
+#routeNext{display:block;text-align:center;font-size:10px;font-weight:900;color:#ffd977;padding-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:420px){#routePanel{width:124px;top:calc(env(safe-area-inset-top,0px) + 104px)}#routeMap{height:70px}}
+.boost{position:absolute;left:calc(50% + 18px);transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:64px;height:48px;display:grid;place-content:center;text-align:center;border-radius:16px;border:1.5px solid rgba(255,217,119,.55);background:rgba(63,44,13,.78);color:#ffe3a0;font-size:12px;font-weight:900;pointer-events:auto;touch-action:none;box-shadow:0 5px 15px rgba(0,0,0,.3)}
+.boost small{font-size:9px;color:#e6d5aa}
+.boost.active{background:rgba(235,142,39,.9);color:#fff}
+.boost.cooldown{opacity:.65}
+@media(max-width:420px){.boost{width:58px;height:44px}}
+#goalPanel{position:fixed;top:calc(env(safe-area-inset-top,0px) + 96px);left:8px;z-index:7;min-width:118px;padding:5px 9px;border:1px solid rgba(255,217,119,.38);border-radius:12px;background:rgba(4,14,20,.72);pointer-events:none}
+#goalPanel span{display:block;font-size:10px;font-weight:800;color:#ffe7a9}
+#goalTrack{height:4px;margin-top:4px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}
+#goalFill{display:block;width:0;height:100%;background:#ffd977;transition:width .25s}
+@media(max-width:420px){#goalPanel{min-width:104px}}
 /* ===== phase 3: menu, contracts, company, map ===== */
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:4px 0 10px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:16px;
@@ -162,6 +176,8 @@ h3.sec{font-size:14px;font-weight:900;margin:14px 0 8px;color:#5cf0d4}
     <div class="chip" id="fuelChip"><span class="ico" id="i5"></span><b id="hFuel">100</b></div>
   </div>
   <div id="hContract" class="contractbar"></div>
+  <div id="goalPanel"><span>هدف اليوم · <b id="hGoal">0/6</b></span><div id="goalTrack"><i id="goalFill"></i></div></div>
+  <div id="routePanel" role="button" aria-label="الخريطة المصغرة — افتح خريطة المدن"><canvas id="routeMap" width="308" height="172"></canvas><span id="routeNext">الموقف التالي</span></div>
   <div class="speedo"><b id="hSpeed">0</b><span>كم/س</span></div>
 </div>
 
@@ -173,6 +189,7 @@ h3.sec{font-size:14px;font-weight:900;margin:14px 0 8px;color:#5cf0d4}
     <div class="mini" id="btnGarage">🧰</div>
     <div class="mini" id="btnMenu"></div>
   </div>
+  <div class="boost" id="btnBoost" role="button" aria-label="تشغيل التوربو"><span>توربو</span><small>جاهز</small></div>
   <div class="pedals">
     <div class="pedal gas" id="pGas">بنزين</div>
     <div class="pedal brake" id="pBrake">فرامل</div>
