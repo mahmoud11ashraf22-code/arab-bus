@@ -160,6 +160,11 @@ h3.sec{font-size:14px;font-weight:900;margin:14px 0 8px;color:#5cf0d4}
 #goalPanel span{display:block;font-size:10px;font-weight:800;color:#ffe7a9}
 #goalTrack{height:4px;margin-top:4px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}
 #goalFill{display:block;width:0;height:100%;background:#ffd977;transition:width .25s}
+#comfortPanel{position:fixed;top:calc(env(safe-area-inset-top,0px) + 142px);left:8px;z-index:7;min-width:118px;padding:5px 9px;border:1px solid rgba(142,240,201,.35);border-radius:12px;background:rgba(4,14,20,.72);pointer-events:none}
+#comfortPanel span{display:block;font-size:10px;font-weight:800;color:#a8f3d8}
+#comfortTrack{height:4px;margin-top:4px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}
+#comfortFill{display:block;width:100%;height:100%;background:#8ef0c9;transition:width .3s}
+@media(max-width:420px){#comfortPanel{min-width:104px}}
 @media(max-width:420px){#goalPanel{min-width:104px}}
 /* ===== phase 3: menu, contracts, company, map ===== */
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:4px 0 10px}
@@ -186,6 +191,7 @@ h3.sec{font-size:14px;font-weight:900;margin:14px 0 8px;color:#5cf0d4}
   <div id="bumpWarn" class="bumpwarn"></div>
   <div id="hContract" class="contractbar"></div>
   <div id="goalPanel"><span>هدف اليوم · <b id="hGoal">0/6</b></span><div id="goalTrack"><i id="goalFill"></i></div></div>
+  <div id="comfortPanel"><span>رضا الركاب · <b id="hComfort">100%</b></span><div id="comfortTrack"><i id="comfortFill"></i></div></div>
   <div id="routePanel" role="button" aria-label="الخريطة المصغرة — افتح خريطة المدن"><canvas id="routeMap" width="308" height="172"></canvas><span id="routeNext">الموقف التالي</span></div>
   <div class="speedo"><svg id="spdRing" viewBox="0 0 100 100"><circle class="spdBg" cx="50" cy="50" r="45"/><circle id="spdArc" cx="50" cy="50" r="45"/></svg><b id="hSpeed">0</b><span>كم/س</span></div>
 </div>
