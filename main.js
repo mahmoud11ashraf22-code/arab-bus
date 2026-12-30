@@ -456,7 +456,14 @@ $('#btnMenu').onclick = function () { openMenu(); };
 
 const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3();
+let lastBusZ = 0;
 function updateCamera(dt) {
+  if (Math.abs(bus.pos.z - lastBusZ) > 90) {
+    camPos.set(bus.pos.x, 4.9, bus.pos.z + 11);
+    camTarget.set(bus.pos.x, 1.7, bus.pos.z - 6);
+    toast('لفّة جديدة في القاهرة');
+  }
+  lastBusZ = bus.pos.z;
   const fwd = bus.forward();
   const tf = 66 + Math.min(13, bus.speedKmh() * 0.32);
   if (Math.abs(camera.fov - tf) > 0.05) {
@@ -478,6 +485,7 @@ function updateCamera(dt) {
   }
 }
 camPos.set(bus.pos.x, 4.9, bus.pos.z + 11);
+lastBusZ = bus.pos.z;
 
 function composeInput() {
   let throttle = pedals.gas, brake = pedals.brake;
