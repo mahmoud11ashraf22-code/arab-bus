@@ -524,7 +524,7 @@ function composeInput() {
   input.brake = brake;
 }
 
-let emptyWarned = false, wasSheetOpen = false, crashWarn = false;
+let emptyWarned = false, wasSheetOpen = false, crashWarn = false, crashCooldown = 0;
 let last = 0, frames = 0, fpsAcc = 0, quality = 1, saveTimer = 0;
 function animate(ts) {
   requestAnimationFrame(animate);
@@ -554,9 +554,11 @@ function animate(ts) {
     checkHailers();
     world.updateTraffic(dt);
     const near = world.nearestTraffic(bus.pos);
-    if (near.d < 3.2 && Math.abs(bus.speed) > 2) {
+    if (crashCooldown > 0) crashCooldown -= dt;
+    if (near.d < 3.2 && Math.abs(bus.speed) > 2 && crashCooldown <= 0) {
       bus.speed *= 0.75;
       addWear(dt * 1.6);
+      crashCooldown = 1.6;
       if (!crashWarn) { crashWarn = true; toastEco('خبطة! خد بالك من العربيات'); setTimeout(function () { crashWarn = false; }, 2500); }
     }
   }
