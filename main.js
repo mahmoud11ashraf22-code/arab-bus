@@ -668,6 +668,11 @@ function animate(ts) {
       addWear(dt * (0.004 + Math.abs(bus.speed) * 0.0011));
       eco.odo += Math.abs(bus.speed) * dt;
     }
+    // مساعدة توقف: قريب من المحطة وبسرعة قليلة وسايب البنزين → يهدي لوحده ويقف عندها
+    const stA = nearestStation();
+    if (stA && !pedals.gas && !pedals.brake && bus.speed > 0.12 && bus.speed < 5.5 && stA.dz < 12 && stA.dx < 18) {
+      bus.speed = Math.max(0, bus.speed - (1.6 + (12 - stA.dz) * 0.35) * dt);
+    }
     checkStation();
     checkRoadEvents(dt);
     checkHailers();
