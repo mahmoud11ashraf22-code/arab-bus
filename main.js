@@ -643,6 +643,8 @@ $('#btnMenu').onclick = function () { openMenu(); };
 
 const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3();
+const _vBack = new THREE.Vector3(), _vTarget = new THREE.Vector3();
+let camSteer = 0, camDip = 0;
 let lastBusZ = 0;
 function updateCamera(dt) {
   if (bumpJolt > 0) bumpJolt = Math.max(0, bumpJolt - dt * 0.9);
@@ -653,22 +655,27 @@ function updateCamera(dt) {
   }
   lastBusZ = bus.pos.z;
   const fwd = bus.forward();
+  // نعومة مش معتمدة على الـfps: نفس الإحساس على ٣٠ و٦٠ فريم
+  const ease = function (k) { return 1 - Math.exp(-k * dt); };
   const tf = 66 + Math.min(13, bus.speedKmh() * 0.32);
   if (Math.abs(camera.fov - tf) > 0.05) {
-    camera.fov += (tf - camera.fov) * Math.min(1, dt * 2.5);
+    camera.fov += (tf - camera.fov) * ease(2.5);
     camera.updateProjectionMatrix();
   }
+  // تنعيم الدركسيون والغطسة عشان الكاميرا ماتنطرش
+  camSteer += ((input.steer || 0) - camSteer) * ease(9);
+  const dipTarget = Math.min(1, (input.brake || 0) * Math.min(1, Math.abs(bus.speed) / 8));
+  camDip += (dipTarget - camDip) * ease(11);
   if (state.cam === 0) {
-    const back = new THREE.Vector3(-fwd.x, 0, -fwd.z).multiplyScalar(9 + currentVehicle().len * 0.9);
-    camPos.lerp(new THREE.Vector3(bus.pos.x + back.x, 4.9, bus.pos.z + back.z), Math.min(1, dt * 4.5));
+    const back = _vBack.set(-fwd.x, 0, -fwd.z).multiplyScalar(9 + currentVehicle().len * 0.9);
+    camPos.lerp(_vTarget.set(bus.pos.x + back.x, 4.9, bus.pos.z + back.z), ease(4.5));
     camera.position.copy(camPos);
     if (bumpJolt > 0) camera.position.y -= bumpJolt * (0.6 + Math.random() * 0.8);
-    // غطسة خفيفة عند الفرملة
-    const dip = Math.min(1, (input.brake || 0) * Math.min(1, Math.abs(bus.speed) / 8));
-    if (dip > 0.05) camera.position.y -= dip * 0.16;
-    const lookAhead = (input.steer || 0) * 3.2;
-    camTarget.lerp(new THREE.Vector3(bus.pos.x + fwd.x * 6 - fwd.z * lookAhead, 1.7, bus.pos.z + fwd.z * 6 + fwd.x * lookAhead), Math.min(1, dt * 6));
+    if (camDip > 0.01) camera.position.y -= camDip * 0.16;
+    const lookAhead = camSteer * 3.2;
+    camTarget.lerp(_vTarget.set(bus.pos.x + fwd.x * 6 - fwd.z * lookAhead, 1.7, bus.pos.z + fwd.z * 6 + fwd.x * lookAhead), ease(6));
     camera.lookAt(camTarget);
+    if (Math.abs(camSteer) > 0.02) camera.rotation.z += -camSteer * 0.022;
   } else {
     const side = new THREE.Vector3(-fwd.z, 0, fwd.x).multiplyScalar(0.45);
     const eye = new THREE.Vector3(bus.pos.x + fwd.x * 2.0 + side.x, 1.78, bus.pos.z + fwd.z * 2.0 + side.z);
