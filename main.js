@@ -108,6 +108,7 @@ function save() {
 
 const input = { steer: 0, throttle: 0, brake: 0 };
 const pedals = { gas: 0, brake: 0 };
+let boostUntil = 0, boostCooldownUntil = 0;
 const keys = {};
 
 const wheelCanvas = $('#wheel');
@@ -187,6 +188,20 @@ function hold(el, on, off) {
 hold($('#pGas'), function () { pedals.gas = 1; }, function () { pedals.gas = 0; });
 hold($('#pBrake'), function () { pedals.brake = 1; }, function () { pedals.brake = 0; });
 
+function activateBoost() {
+  const now = performance.now();
+  if (now < boostCooldownUntil) return;
+  boostUntil = now + 2600;
+  boostCooldownUntil = now + 12500;
+  const b = $('#btnBoost');
+  if (b) { b.classList.add('active'); b.classList.remove('cooldown'); const sm = b.querySelector('small'); if (sm) sm.textContent = 'انطلق!'; }
+  startEngine();
+  beep(620, 0.12, 'triangle', 0.035);
+  toast('توربو! دفعة سرعة قصيرة');
+  if (navigator.vibrate) navigator.vibrate(22);
+}
+$('#btnBoost').addEventListener('pointerdown', function (e) { e.preventDefault(); activateBoost(); });
+
 $('#btnHorn').addEventListener('pointerdown', function (e) {
   e.preventDefault();
   $('#btnHorn').classList.add('press');
@@ -205,6 +220,7 @@ window.addEventListener('keydown', function (e) {
   keys[e.key] = true;
   if (e.key === 'c' || e.key === 'C') { state.cam = state.cam === 0 ? 1 : 0; }
   if (e.key === 'h' || e.key === 'H') horn();
+  if (e.key === 'Shift' && !e.repeat) activateBoost();
 });
 window.addEventListener('keyup', function (e) { keys[e.key] = false; });
 
@@ -293,6 +309,21 @@ function updateHud() {
   }
   const hc = $('#hCity'); if (hc) hc.textContent = cityName();
   hud();
+  const goal = eco.goal || { progress: 0, target: 6 };
+  const goalText = $('#hGoal');
+  if (goalText) goalText.textContent = Math.min(goal.progress || 0, goal.target || 6) + '/' + (goal.target || 6);
+  const goalBar = $('#goalFill');
+  if (goalBar) goalBar.style.width = Math.min(100, (goal.progress || 0) / Math.max(1, goal.target || 6) * 100) + '%';
+  const bb = $('#btnBoost');
+  if (bb) {
+    const now = performance.now();
+    const active = now < boostUntil;
+    const wait = Math.max(0, boostCooldownUntil - now);
+    bb.classList.toggle('active', active);
+    bb.classList.toggle('cooldown', !active && wait > 0);
+    const sm = bb.querySelector('small');
+    if (sm) sm.textContent = active ? 'انطلق!' : wait > 0 ? Math.ceil(wait / 1000) + ' ث' : 'جاهز';
+  }
 }
 
 let atStation = false;
@@ -385,6 +416,42 @@ function checkRoadEvents(dt) {
 }
 
 let stationSkip = false;
+function updateMinimap() {
+  const canvas = $('#routeMap');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#081820'; ctx.fillRect(0, 0, w, h);
+  const cx = w * 0.5, scaleX = w / 34, scaleZ = h / 190;
+  const roadW = 15 * scaleX;
+  ctx.fillStyle = '#263941'; ctx.fillRect(cx - roadW / 2, 0, roadW, h);
+  ctx.strokeStyle = 'rgba(210,230,225,.55)'; ctx.setLineDash([7, 8]); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]);
+  const stations = world.stations || [];
+  if (!stations.length) return;
+  for (let i = 0; i < stations.length; i++) {
+    const st = stations[i], y = h * 0.5 + (st.z - bus.pos.z) * scaleZ;
+    if (y < -8 || y > h + 8) continue;
+    const isNext = i === state.stationIdx % stations.length;
+    ctx.fillStyle = isNext ? '#ffd977' : '#5cf0d4';
+    ctx.beginPath(); ctx.arc(cx + (st.x > 0 ? roadW * 0.72 : -roadW * 0.72), y, isNext ? 5 : 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+  if (world.traffic) {
+    ctx.fillStyle = '#ff806b';
+    world.traffic.forEach(function (c) {
+      if (!c.mesh.visible) return;
+      const y = h * 0.5 + (c.mesh.position.z - bus.pos.z) * scaleZ;
+      if (y > 0 && y < h) ctx.fillRect(cx + c.mesh.position.x * scaleX - 3, y - 3, 6, 6);
+    });
+  }
+  ctx.save(); ctx.translate(cx + bus.pos.x * scaleX, h * 0.5); ctx.rotate(bus.yaw);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 7); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); ctx.restore();
+  const next = stations[state.stationIdx % stations.length];
+  const label = $('#routeNext');
+  if (label && next) label.textContent = next.name.replace('موقف ', '').replace('محطة ', '') + ' · ' + Math.round(Math.hypot(bus.pos.x - next.x, bus.pos.z - next.z)) + 'م';
+}
+
 function nearestStationAny() {
   const list = world.stations || [];
   let best = null, bd = 1e9;
@@ -565,7 +632,7 @@ function composeInput() {
 let emptyWarned = false, wasSheetOpen = false, crashWarn = false, crashCooldown = 0;
 let last = 0, frames = 0, fpsAcc = 0, saveTimer = 0;
 let pageVisible = !document.hidden;
-let qualityBad = 0, qualityGood = 0;
+let qualityBad = 0, qualityGood = 0, mapAccumulator = 0;
 function animate(ts) {
   if (!pageVisible) return;
   requestAnimationFrame(animate);
@@ -580,7 +647,9 @@ function animate(ts) {
     composeInput();
     const veh = currentVehicle();
     const power = veh.power * Math.max(0.45, 1 - eco.dmg / 260);
-    bus.update(dt, { steer: input.steer, throttle: input.throttle * power, brake: input.brake });
+    const boosting = performance.now() < boostUntil;
+    bus.maxSpeed = boosting ? 31.5 : 27;
+    bus.update(dt, { steer: input.steer, throttle: input.throttle * power * (boosting ? 1.42 : 1), brake: input.brake });
     if (bus.speedKmh() > 1.5) {
       const empty = useFuel(dt * (0.045 + bus.speedKmh() / 1200) * veh.fuel);
       if (empty) {
@@ -611,6 +680,8 @@ function animate(ts) {
   updateSim(dt, state.clock);
   updateCamera(dt);
   updateHud();
+  mapAccumulator += dt;
+  if (mapAccumulator >= 0.28) { mapAccumulator = 0; updateMinimap(); }
 
   state.clock += dt * 0.5;
   saveTimer += dt;
@@ -670,6 +741,8 @@ window.addEventListener('pagehide', save);
 
 loadSave();
 updateHud();
+updateMinimap();
+$('#routePanel').onclick = function () { openMenu(); };
 setTimeout(function () { $('#load').classList.add('off'); }, 300);
 setTimeout(function () { const l = $('#load'); if (l) l.style.display = 'none'; }, 1000);
 requestAnimationFrame(animate);
