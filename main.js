@@ -315,8 +315,24 @@ function clockText() {
   const hh = Math.floor(m / 60), mm = m % 60;
   return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
 }
+let lastSpdPct = -1;
 function updateHud() {
-  hSpeed.textContent = Math.round(bus.speedKmh());
+  const kmh = Math.round(bus.speedKmh());
+  hSpeed.textContent = kmh;
+  // عدّاد السرعة: قوس بيتحرك مع السرعة وبيتغير لونه لما تسرع
+  const pct = Math.max(0, Math.min(1, kmh / 90));
+  const bucket = Math.round(pct * 100);
+  if (bucket !== lastSpdPct) {
+    lastSpdPct = bucket;
+    const arc = $('#spdArc');
+    if (arc) {
+      arc.style.strokeDashoffset = (283 * (1 - pct)).toFixed(1);
+      arc.style.stroke = pct > 0.85 ? '#ff6f52' : (pct > 0.6 ? '#ffd977' : '#2ee6b5');
+    }
+    hSpeed.style.color = pct > 0.85 ? '#ff8b74' : (pct > 0.6 ? '#ffd977' : '#fff');
+  }
+  const fc = $('#fuelChip');
+  if (fc) fc.classList.toggle('low', eco.fuel / Math.max(1, currentVehicle().tank) < 0.2);
   hTime.textContent = clockText();
   const st = nearestStationAny();
   if (st) {
