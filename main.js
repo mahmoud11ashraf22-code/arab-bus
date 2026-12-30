@@ -67,6 +67,7 @@ initSim(scene, world, bus, {
     applyRenderScale();
     camera.far = configuredFar;
     camera.updateProjectionMatrix();
+    world.trafficCap = configuredTraffic;
     if (world.setTrafficLimit) world.setTrafficLimit(configuredTraffic);
   }
 });
@@ -309,6 +310,7 @@ function updateHud() {
   }
   const hc = $('#hCity'); if (hc) hc.textContent = cityName();
   hud();
+  if ((eco.level || 1) !== lastLevel) { lastLevel = eco.level || 1; if (world.setDifficulty) world.setDifficulty(lastLevel); }
   const goal = eco.goal || { progress: 0, target: 6 };
   const goalText = $('#hGoal');
   if (goalText) goalText.textContent = Math.min(goal.progress || 0, goal.target || 6) + '/' + (goal.target || 6);
@@ -747,6 +749,8 @@ document.addEventListener('visibilitychange', function () {
 window.addEventListener('pagehide', save);
 
 loadSave();
+if (world.setDifficulty) world.setDifficulty(eco.level || 1);
+let lastLevel = eco.level || 1;
 updateHud();
 updateMinimap();
 $('#routePanel').onclick = function () { openMenu(); };
