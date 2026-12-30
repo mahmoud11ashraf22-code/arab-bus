@@ -478,9 +478,19 @@ export function buildWorld(scene) {
     world.traffic.push({ mesh: car, dir: dir, speed: 12 + (i % 4) * 2.6, lane: lane });
   }
   const Z_TOP = 55, Z_BOT = -560;
-  world.updateTraffic = function (dt) {
+  world.updateTraffic = function (dt, busPos, busSpeed) {
     for (let i = 0; i < world.traffic.length; i++) {
       const t = world.traffic[i];
+      if (t.base === undefined) t.base = t.speed;
+      // عربية في نفس الحارة والأتوبيس جاي وراها بسرعة أعلى → تسرّع شوية وتوسّع الطريق
+      let yielding = false;
+      if (busPos && t.dir < 0) {
+        const dx = Math.abs(t.mesh.position.x - busPos.x);
+        const ahead = busPos.z - t.mesh.position.z;
+        if (dx < 2.6 && ahead > 0 && ahead < 18 && (busSpeed || 0) > t.speed * 0.85) yielding = true;
+      }
+      if (yielding) t.speed = Math.min(25, t.speed + dt * 7);
+      else t.speed += (t.base - t.speed) * Math.min(1, dt * 0.7);
       t.mesh.position.z += t.dir * t.speed * dt;
       if (t.dir < 0 && t.mesh.position.z < Z_BOT) t.mesh.position.z = Z_TOP;
       if (t.dir > 0 && t.mesh.position.z > Z_TOP) t.mesh.position.z = Z_BOT;
