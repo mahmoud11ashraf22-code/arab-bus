@@ -582,13 +582,17 @@ function animate(ts) {
     checkStation();
     checkRoadEvents(dt);
     checkHailers();
-    world.updateTraffic(dt);
+    world.updateTraffic(dt, bus.pos, Math.abs(bus.speed));
     const near = world.nearestTraffic(bus.pos);
     if (crashCooldown > 0) crashCooldown -= dt;
     if (near.d < 3.2 && Math.abs(bus.speed) > 2 && crashCooldown <= 0) {
       bus.speed *= 0.75;
       addWear(dt * 1.6);
       crashCooldown = 1.6;
+      if (near.car) {   // دفع بسيط بعيد عن العربية عشان ماتقفلش الأتوبيس
+        const side = bus.pos.x >= near.car.mesh.position.x ? 1 : -1;
+        bus.pos.x += side * 0.2;
+      }
       if (!crashWarn) { crashWarn = true; toastEco('خبطة! خد بالك من العربيات'); setTimeout(function () { crashWarn = false; }, 2500); }
     }
   }
