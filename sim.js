@@ -26,7 +26,7 @@ export const sim = {
   active: null,
   carried: false,
   company: { name: 'شركة النيل للنقل', rep: 55, employees: [], day: 1 },
-  settings: { quality: 'med', rain: true },
+  settings: { quality: 'med', autoQuality: true, rain: true },
   paid: 0, delivered: 0, lastTick: 0
 };
 
@@ -51,7 +51,7 @@ export function init(scene, world, bus, opts) {
   sim.inited = true;
   buildRain();
   applyWeather(true);
-  setQuality(sim.settings.quality, true);
+  setQuality(sim.settings.autoQuality === false ? sim.settings.quality : 'auto', true);
 }
 
 function buildRain() {
@@ -272,11 +272,28 @@ export function fireEmployee(name) {
 }
 
 /* ===== settings ===== */
+export function tierName(q) { return q === 'low' ? 'منخفضة' : q === 'med' ? 'متوسطة' : 'عالية'; }
+
+// اختيار وضع الجرافيك حسب الجهاز: موبايل متوسط يبدأ متوسط، وضعيف يبدأ منخفض
+export function detectQuality() {
+  try {
+    const cores = navigator.hardwareConcurrency || 4;
+    const mem = navigator.deviceMemory || 0;
+    const dpr = window.devicePixelRatio || 1;
+    const small = Math.min(window.innerWidth, window.innerHeight) < 520;
+    if (cores <= 4 || (mem && mem <= 3)) return 'low';
+    if (cores <= 6 || (mem && mem <= 4) || (small && dpr >= 3)) return 'med';
+    return 'high';
+  } catch (e) { return 'med'; }
+}
+
 export function setQuality(q, silent) {
+  if (q === 'auto') { sim.settings.autoQuality = true; q = detectQuality(); }
+  else sim.settings.autoQuality = false;
   sim.settings.quality = q;
   if (qualityFn) qualityFn(q);
   saveSim();
-  if (!silent) toastEco('الجودة: ' + (q === 'low' ? 'منخفضة' : q === 'med' ? 'متوسطة' : 'عالية'));
+  if (!silent) toastEco(sim.settings.autoQuality ? 'الجودة تلقائي · ' + tierName(q) : 'الجودة: ' + tierName(q));
 }
 
 /* ===== UI ===== */
@@ -407,9 +424,11 @@ export function openSettingsPanel() {
   const q = sim.settings.quality;
   let h = '<h2>' + I.gear + ' الإعدادات</h2><div class="st">الجودة بتأثر على السلاسة على الموبايل</div>';
   h += '<div class="cards">';
-  h += '<div class="card' + (q === 'low' ? ' sel' : '') + '" data-q="low"><b>منخفضة</b><span>أسرع على الأجهزة الضعيفة</span></div>';
-  h += '<div class="card' + (q === 'med' ? ' sel' : '') + '" data-q="med"><b>متوسطة</b><span>توازن (الافتراضي)</span></div>';
-  h += '<div class="card' + (q === 'high' ? ' sel' : '') + '" data-q="high"><b>عالية</b><span>أحلى شكل</span></div>';
+  const det = detectQuality();
+  h += '<div class="card' + (sim.settings.autoQuality ? ' sel' : '') + '" data-q="auto"><b>تلقائي</b><span>حسب جهازك · ' + tierName(det) + '</span></div>';
+  h += '<div class="card' + (!sim.settings.autoQuality && q === 'low' ? ' sel' : '') + '" data-q="low"><b>منخفضة</b><span>أسرع على الأجهزة الضعيفة</span></div>';
+  h += '<div class="card' + (!sim.settings.autoQuality && q === 'med' ? ' sel' : '') + '" data-q="med"><b>متوسطة</b><span>توازن (الافتراضي)</span></div>';
+  h += '<div class="card' + (!sim.settings.autoQuality && q === 'high' ? ' sel' : '') + '" data-q="high"><b>عالية</b><span>أحلى شكل</span></div>';
   h += '<div class="card' + (sim.settings.rain ? ' sel' : '') + '" data-rain="1"><b>المطر</b><span>' + (sim.settings.rain ? 'شغّال' : 'مقفول') + '</span></div>';
   h += '</div>';
   h += '<button class="btn ghost" id="stBack">رجوع</button>';
