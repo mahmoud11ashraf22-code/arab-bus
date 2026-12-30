@@ -15,7 +15,8 @@ export const VEHICLES = [
 export const eco = {
   money: 0, fuel: 70, dmg: 0, odo: 0, veh: 'micro',
   owned: [], ledger: [], market: [],
-  runs: 0, paxTotal: 0, earned: 0, spent: 0, started: false
+  runs: 0, paxTotal: 0, earned: 0, spent: 0, started: false, xp: 0,
+  goal: { day: 1, target: 6, progress: 0, reward: 120, done: false }
 };
 
 const $ = s => document.querySelector(s);
@@ -71,6 +72,31 @@ function genMarket() {
 }
 
 /* ===== money in / money out ===== */
+export function goalAdd(n) {
+  if (!eco.goal) eco.goal = { day: 1, target: 6, progress: 0, reward: 120, done: false };
+  if (eco.goal.done) return;
+  eco.goal.progress += n;
+  if (eco.goal.progress >= eco.goal.target) {
+    eco.goal.done = true;
+    saveEco();
+    earn(eco.goal.reward, 'مكافأة هدف اليوم: ' + eco.goal.target + ' راكب');
+    toastEco('خلصت هدف النهاردة! +' + eco.goal.reward + ' ج');
+    return;
+  }
+  saveEco();
+}
+export function goalReset(day) {
+  eco.goal = { day: day, target: 6, progress: 0, reward: 120, done: false };
+  saveEco();
+}
+
+export function levelOf() { return 1 + Math.floor((eco.xp || 0) / 100); }
+export function xpToNext() { return 100 - ((eco.xp || 0) % 100); }
+export function addXp(n) {
+  eco.xp = (eco.xp || 0) + n;
+  saveEco();
+}
+
 export function earn(amount, reason) {
   amount = r2(amount);
   if (!reason) throw new Error('كل دخل لازم يكون له سبب');
