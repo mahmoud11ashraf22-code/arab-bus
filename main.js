@@ -445,15 +445,17 @@ function checkHailers() {
 
 
 // ===== رضا الركاب: بيتعب من الفرملة الجامدة والخبطات والمطبات السريعة، وبيرجع بالسواقة الهادية
-let comfortDirty = false;
+let comfortDirty = false, comfortCd = 0;
 function updateComfort(dt) {
   const kmh = Math.abs(bus.speedKmh());
-  const before = state.comfort;
-  if (input.brake > 0.5 && kmh > 28) state.comfort -= dt * 7;
-  else if (kmh > 4) state.comfort += dt * 1.6;
-  else state.comfort += dt * 0.6;
+  if (comfortCd > 0) comfortCd -= dt;
+  // فرملة جامدة من سرعة عالية: خصم مرة واحدة كل شوية (مش كل فريم)
+  if (input.brake > 0.5 && kmh > 35 && comfortCd <= 0) { comfortHit(6); comfortCd = 2.5; }
+  // السواقة الهادية بترجّع الرضا بالراحة
+  if (kmh > 3 && input.brake <= 0.15) state.comfort += dt * 0.8;
+  else if (kmh <= 3) state.comfort += dt * 0.25;
   state.comfort = Math.max(0, Math.min(100, state.comfort));
-  if (Math.abs(state.comfort - before) > 0.0001) comfortDirty = true;
+  comfortDirty = true;
 }
 function comfortHit(amount) {
   state.comfort = Math.max(0, Math.min(100, state.comfort - amount));
@@ -477,13 +479,13 @@ function checkRoadEvents(dt) {
             } else if (kmh < 45) {                // متوسط: هزة وضرر بسيط
               bus.speed *= 0.9;
               addWear(0.4);
-              comfortHit(3);
+              comfortHit(5);
               bumpJolt = Math.max(bumpJolt, 0.11);
               toast('مطب — هدّي السرعة');
             } else {                              // سريع: خبطة جامدة
               bus.speed *= 0.8;
               addWear(2.6);
-              comfortHit(9);
+              comfortHit(12);
               bumpJolt = Math.max(bumpJolt, 0.2);
               toast('مطب بسرعة! الركاب اتضايقوا والعربية اتأذت');
               if (navigator.vibrate) navigator.vibrate(140);
@@ -788,7 +790,7 @@ function animate(ts) {
     if (near.d < 3.2 && Math.abs(bus.speed) > 2 && crashCooldown <= 0) {
       bus.speed *= 0.75;
       addWear(dt * 1.6);
-      comfortHit(7);
+      comfortHit(12);
       crashCooldown = 1.6;
       if (near.car) {   // دفع بسيط بعيد عن العربية عشان ماتقفلش الأتوبيس
         const side = bus.pos.x >= near.car.mesh.position.x ? 1 : -1;
