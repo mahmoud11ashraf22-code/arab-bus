@@ -222,8 +222,9 @@ export function createBus(scene) {
     bus.pos.z += Math.cos(bus.yaw) * -bus.speed * dt;
 
     const limit = 7.4;
-    if (bus.pos.x > limit) { bus.pos.x = limit; bus.speed *= 0.55; }
-    if (bus.pos.x < -limit) { bus.pos.x = -limit; bus.speed *= 0.55; }
+    const vx = Math.sin(bus.yaw) * -bus.speed;
+    if (bus.pos.x > limit) { bus.pos.x = limit; if (vx > 0.3) bus.speed *= 0.9; }
+    if (bus.pos.x < -limit) { bus.pos.x = -limit; if (vx < -0.3) bus.speed *= 0.9; }
     if (bus.pos.z > 55) { bus.pos.z = 55; bus.speed = 0; }
     if (bus.pos.z < -540) { bus.pos.z = 44; bus.loop = (bus.loop || 0) + 1; }
 
