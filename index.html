@@ -27,8 +27,12 @@ canvas{display:block;width:100%;height:100%}
   background:radial-gradient(circle at 50% 40%,rgba(10,30,40,.85),rgba(4,12,18,.9));
   border:1.5px solid rgba(46,230,197,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;
   box-shadow:0 8px 24px rgba(0,0,0,.45)}
-.speedo b{font-size:26px;font-weight:900;line-height:1;color:#fff}
-.speedo span{font-size:9.5px;color:#8fb6bd;font-weight:700;margin-top:2px}
+.speedo b{font-size:26px;font-weight:900;line-height:1;color:#fff;position:relative;z-index:1}
+.speedo span{font-size:9.5px;color:#8fb6bd;font-weight:700;margin-top:2px;position:relative;z-index:1}
+#spdRing{position:absolute;left:-1px;top:-1px;width:calc(100% + 2px);height:calc(100% + 2px);transform:rotate(-90deg);pointer-events:none}
+#spdRing circle{fill:none;stroke-width:5;stroke-linecap:round}
+#spdRing .spdBg{stroke:rgba(255,255,255,.10)}
+#spdArc{stroke:#2ee6b5;stroke-dasharray:283;stroke-dashoffset:283;transition:stroke-dashoffset .1s linear,stroke .25s linear}
 /* ===== controls ===== */
 #controls{position:fixed;inset:0;z-index:6;pointer-events:none}
 .wheelbox{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:12px;width:150px;height:150px;pointer-events:auto;touch-action:none}
@@ -178,7 +182,7 @@ h3.sec{font-size:14px;font-weight:900;margin:14px 0 8px;color:#5cf0d4}
   <div id="hContract" class="contractbar"></div>
   <div id="goalPanel"><span>هدف اليوم · <b id="hGoal">0/6</b></span><div id="goalTrack"><i id="goalFill"></i></div></div>
   <div id="routePanel" role="button" aria-label="الخريطة المصغرة — افتح خريطة المدن"><canvas id="routeMap" width="308" height="172"></canvas><span id="routeNext">الموقف التالي</span></div>
-  <div class="speedo"><b id="hSpeed">0</b><span>كم/س</span></div>
+  <div class="speedo"><svg id="spdRing" viewBox="0 0 100 100"><circle class="spdBg" cx="50" cy="50" r="45"/><circle id="spdArc" cx="50" cy="50" r="45"/></svg><b id="hSpeed">0</b><span>كم/س</span></div>
 </div>
 
 <div id="controls">
