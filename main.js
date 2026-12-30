@@ -33,8 +33,8 @@ $('#i6').innerHTML = ICONS.pin;
 const app = $('#app');
 let configuredFar = 520, configuredTraffic = 10;
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
-let basePixelRatio = Math.min(window.devicePixelRatio || 1, 1.35);
-let renderScale = 1;
+let basePixelRatio = Math.min(window.devicePixelRatio || 1, 1.2);
+let renderScale = 0.95;
 let pixelRatio = basePixelRatio;
 function applyRenderScale() {
   pixelRatio = Math.max(0.65, Math.min(2, basePixelRatio * renderScale));
