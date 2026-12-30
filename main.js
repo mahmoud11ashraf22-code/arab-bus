@@ -264,6 +264,28 @@ function startEngine() {
     engOsc.start();
   } catch (e) { }
 }
+let skidSrc = null, skidGain = null;
+function startSkid() {
+  if (skidSrc || !actx) return;
+  try {
+    const len = Math.floor(actx.sampleRate * 0.5);
+    const buf = actx.createBuffer(1, len, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    skidSrc = actx.createBufferSource(); skidSrc.buffer = buf; skidSrc.loop = true;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1750; bp.Q.value = 7;
+    const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 950;
+    skidGain = actx.createGain(); skidGain.gain.value = 0.0001;
+    skidSrc.connect(bp); bp.connect(hp); hp.connect(skidGain); skidGain.connect(actx.destination);
+    skidSrc.start();
+  } catch (e) { }
+}
+function updateSkid(kmh, brake, speed) {
+  if (!skidGain || !actx) return;
+  const hard = brake > 0.15 && speed > 0.4;
+  const inten = hard ? Math.max(0, Math.min(1, (kmh - 18) / 40)) : 0;
+  skidGain.gain.setTargetAtTime(audioOn && inten > 0.02 ? 0.05 * inten : 0.0001, actx.currentTime, 0.07);
+}
 function updateEngine(kmh, throttle) {
   if (!engOsc || !actx) return;
   const t = actx.currentTime;
@@ -271,7 +293,7 @@ function updateEngine(kmh, throttle) {
   engGain.gain.setTargetAtTime(audioOn ? Math.min(0.055, 0.008 + kmh * 0.0006 + (throttle > 0 ? 0.012 : 0)) : 0.0001, t, 0.12);
   engFilter.frequency.setTargetAtTime(280 + kmh * 13, t, 0.12);
 }
-window.addEventListener('pointerdown', function () { startEngine(); }, { once: true });
+window.addEventListener('pointerdown', function () { startEngine(); startSkid(); }, { once: true });
 
 function horn() {
   beep(392, 0.28, 'square', 0.05);
@@ -697,6 +719,7 @@ function animate(ts) {
     }
   }
   updateEngine(bus.speedKmh(), input.throttle);
+  updateSkid(bus.speedKmh(), input.brake, Math.abs(bus.speed));
   updateSim(dt, state.clock);
   updateCamera(dt);
   updateHud();
