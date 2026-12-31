@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0155';
-import { createBus } from './bus.js?v=20270101-0155';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0155';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0155';
+import { buildWorld } from './world.js?v=20270101-0200';
+import { createBus } from './bus.js?v=20270101-0200';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0200';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0200';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -643,8 +643,8 @@ function checkRoadEvents(dt) {
         c.cool = true;
         const kmh = Math.abs(bus.speedKmh());
         if (kmh > 40) {
-          const fine = 15;
-          if (spend(fine, 'غرامة لجنة — سرعة زايدة')) toast('لجنة! غرامة ' + fine + ' ج — كنت سريع');
+          const fine = kmh > 65 ? 30 : (kmh > 52 ? 20 : 12);
+          if (spend(fine, 'غرامة لجنة — سرعة ' + Math.round(kmh) + ' كم/س')) toast('لجنة! غرامة ' + fine + ' ج — كنت سريع (' + Math.round(kmh) + ' كم/س)');
           else toast('لجنة! كنت سريع ومفيش فلوس للغرامة');
           comfortHit(6);
           bus.speed *= 0.9;
@@ -986,6 +986,7 @@ function animate(ts) {
       }
     }
     if (world.updateLights) world.updateLights(dt);
+    if (world.updateCheckpoints) world.updateCheckpoints(dt);
     if (world.updateEffects) world.updateEffects(dt);
     const near = world.nearestTraffic(bus.pos);
     if (crashCooldown > 0) crashCooldown -= dt;
