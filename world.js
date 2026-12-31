@@ -389,6 +389,80 @@ export function buildWorld(scene) {
     world.bumps.push({ z: z, mesh: b });
   });
 
+  // ===== أحداث الطريق التانية: مطب مياه وحادثة بسيطة =====
+  world.puddles = [];
+  [[-140, -2.4, 7.6], [-290, 2.2, 8.6]].forEach(function (pd) {
+    const pw = ROAD_W * 0.72;
+    const g = new THREE.Group();
+    const waterMat = new THREE.MeshLambertMaterial({ color: '#4d8296', transparent: true, opacity: 0.92 });
+    const rimMat = new THREE.MeshLambertMaterial({ color: '#7f9aa4', transparent: true, opacity: 0.42 });
+    [[0, 0, 1, 1], [-0.3, 0.2, 0.55, 0.62], [0.32, -0.24, 0.5, 0.66]].forEach(function (L) {
+      const rim = new THREE.Mesh(new THREE.CircleGeometry(1, 22), rimMat);
+      rim.rotation.x = -Math.PI / 2;
+      rim.scale.set(pw / 2 * L[2] * 1.08, pd[2] / 2 * L[3] * 1.1, 1);
+      rim.position.set(L[0] * pw * 0.4, 0.035, L[1] * pd[2]);
+      g.add(rim);
+      const water = new THREE.Mesh(new THREE.CircleGeometry(1, 22), waterMat);
+      water.rotation.x = -Math.PI / 2;
+      water.scale.set(pw / 2 * L[2], pd[2] / 2 * L[3], 1);
+      water.position.set(L[0] * pw * 0.4, 0.05, L[1] * pd[2]);
+      g.add(water);
+    });
+    g.position.set(pd[1], 0, pd[0]);
+    G.add(g);
+    world.puddles.push({ x: pd[1], z: pd[0], hw: pw / 2, hl: pd[2] / 2, mesh: g, hit: false });
+  });
+
+  // رشاش ميه لما تعدي المطب بسرعة
+  world.effects = [];
+  const splashGeo = new THREE.SphereGeometry(0.17, 5, 4);
+  const splashMat = new THREE.MeshLambertMaterial({ color: '#dff4fb', transparent: true, opacity: 0.92 });
+  world.splash = function (x, z, speed) {
+    const n = speed > 34 ? 16 : 10;
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(splashGeo, splashMat);
+      m.position.set(x + (Math.random() - 0.5) * 2.6, 0.2, z + (Math.random() - 0.5) * 1.8);
+      m.userData.v = new THREE.Vector3((Math.random() - 0.5) * 2.4, 2.2 + Math.random() * 2.0, (Math.random() - 0.5) * 2.4);
+      G.add(m);
+      world.effects.push({ mesh: m, life: 0.55 + Math.random() * 0.25 });
+    }
+  };
+  world.updateEffects = function (dt) {
+    for (let i = world.effects.length - 1; i >= 0; i--) {
+      const e = world.effects[i];
+      e.life -= dt;
+      e.mesh.userData.v.y -= 9.5 * dt;
+      e.mesh.position.addScaledVector(e.mesh.userData.v, dt);
+      if (e.mesh.position.y < 0.06) {
+        e.mesh.position.y = 0.06;
+        e.mesh.userData.v.y *= -0.32;
+        e.mesh.userData.v.x *= 0.6;
+        e.mesh.userData.v.z *= 0.6;
+      }
+      if (e.life <= 0) { G.remove(e.mesh); world.effects.splice(i, 1); }
+    }
+  };
+
+  // ===== حادثة بسيطة: عربيتين خابطة واخدين حارة — خد بالك وعدي جنبهم =====
+  world.accidents = [];
+  [{ x: 3.6, z: -262 }, { x: -3.4, z: -468 }].forEach(function (ac) {
+    const g = new THREE.Group();
+    const carA = makeCar('#c0392b');
+    carA.rotation.y = 0.42;
+    g.add(carA);
+    const carB = makeCar('#2b6cb0');
+    carB.position.set(0.45, 0, 3.7);
+    carB.rotation.y = -0.16;
+    g.add(carB);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.66, 4), new THREE.MeshLambertMaterial({ color: '#e8531f' }));
+    cone.position.set(-1.7, 0.33, -2.4); g.add(cone);
+    const tape = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 0.08), new THREE.MeshLambertMaterial({ color: '#f2d02b' }));
+    tape.position.set(0.2, 0.8, -2.0); g.add(tape);
+    g.position.set(ac.x, 0, ac.z);
+    G.add(g);
+    world.accidents.push({ x: ac.x, z: ac.z, hx: ac.x + 0.4, hz: ac.z + 1.8, mesh: g, cool: false });
+  });
+
   // ===== لجنة مرور: تعديها بالراحة أو تدفع غرامة =====
   world.checkpoints = [];
   (function () {
