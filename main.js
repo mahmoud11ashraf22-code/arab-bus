@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20261230-1100';
-import { createBus } from './bus.js?v=20261230-1100';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20261230-1100';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20261230-1100';
+import { buildWorld } from './world.js?v=20261231-1050';
+import { createBus } from './bus.js?v=20261231-1050';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20261231-1050';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20261231-1050';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -354,6 +354,30 @@ function updateHud() {
     if (show) bw.textContent = 'مطب بعد ' + Math.round(near) + 'م';
   }
   hTime.textContent = clockText();
+  // تنبيهات الطريق قدامنا: لجنة مرور (٢٠م)، حادثة، مطب مياه
+  const rw = $('#roadWarn');
+  if (rw) {
+    const fwd2 = bus.forward();
+    const kmh2 = Math.abs(bus.speedKmh());
+    let kind = '', bestD = 0, rmsg = '';
+    (world.checkpoints || []).forEach(function (c) {
+      const d = (c.z - bus.pos.z) * fwd2.z;
+      if (d > 1 && d < 20 && (!bestD || d < bestD)) { bestD = d; kind = 'police'; }
+    });
+    if (!kind) (world.accidents || []).forEach(function (a) {
+      const d = (a.z - bus.pos.z) * fwd2.z;
+      if (d > 2 && d < 26 && (!bestD || d < bestD)) { bestD = d; kind = 'accident'; }
+    });
+    if (!kind) (world.puddles || []).forEach(function (p) {
+      const d = (p.z - bus.pos.z) * fwd2.z;
+      if (d > 2 && d < 18 && (!bestD || d < bestD)) { bestD = d; kind = 'puddle'; }
+    });
+    if (kind === 'police') rmsg = 'لجنة مرور بعد ' + Math.round(bestD) + 'م' + (kmh2 > 35 ? ' · هدّي!' : '');
+    else if (kind === 'accident') rmsg = 'حادثة قدامك بعد ' + Math.round(bestD) + 'م — خد بالك';
+    else if (kind === 'puddle') rmsg = 'ميه على الطريق بعد ' + Math.round(bestD) + 'م';
+    rw.className = 'roadwarn' + (kind ? ' on ' + kind : '') + (kind === 'police' && kmh2 > 35 ? ' fast' : '');
+    if (kind && rw.textContent !== rmsg) rw.textContent = rmsg;
+  }
   const st = nearestStationAny();
   if (st) {
     const d = Math.hypot(bus.pos.x - st.x, bus.pos.z - st.z);
@@ -496,6 +520,45 @@ function checkRoadEvents(dt) {
           }
         }
       } else if (Math.abs(z - b.z) > 5) b.hit = false;
+    });
+  }
+  if (world.puddles) {
+    world.puddles.forEach(function (p) {
+      const inZone = Math.abs(bus.pos.x - p.x) < p.hw && Math.abs(z - p.z) < p.hl + 0.5;
+      if (inZone && !p.hit) {
+        p.hit = true;
+        const kmh = Math.abs(bus.speedKmh());
+        if (kmh > 30) {
+          bus.speed *= 0.86;
+          addWear(1.2);
+          comfortHit(7);
+          const fw = bus.forward();
+          if (world.splash) world.splash(bus.pos.x + fw.x * 3, z + fw.z * 3, kmh);
+          toast('ميه على الطريق! رشّ ميه والرحلة اتلخبطت');
+          if (navigator.vibrate) navigator.vibrate(70);
+        } else if (kmh > 10) {
+          bus.speed *= 0.95;
+          comfortHit(2);
+          const fw2 = bus.forward();
+          if (world.splash) world.splash(bus.pos.x + fw2.x * 3, z + fw2.z * 3, 16);
+          toast('ميه — عديت على هادي');
+        }
+      } else if (!inZone) p.hit = false;
+    });
+  }
+  if (world.accidents) {
+    world.accidents.forEach(function (a) {
+      if (Math.hypot(bus.pos.x - a.hx, z - a.hz) < 2.9 && Math.abs(bus.speed) > 2.5) {
+        bus.speed *= 0.28;
+        addWear(2.6);
+        comfortHit(12);
+        if (!a.cool) {
+          a.cool = true;
+          toast('خبطت في الحادثة! خد بالك وعدي جنبها');
+          setTimeout(function () { a.cool = false; }, 2500);
+          if (navigator.vibrate) navigator.vibrate(150);
+        }
+      }
     });
   }
   if (world.checkpoints) {
@@ -825,6 +888,7 @@ function animate(ts) {
     checkRoadEvents(dt);
     checkHailers();
     world.updateTraffic(dt, bus.pos, Math.abs(bus.speed));
+    if (world.updateEffects) world.updateEffects(dt);
     const near = world.nearestTraffic(bus.pos);
     if (crashCooldown > 0) crashCooldown -= dt;
     if (near.d < 3.2 && Math.abs(bus.speed) > 2 && crashCooldown <= 0) {
