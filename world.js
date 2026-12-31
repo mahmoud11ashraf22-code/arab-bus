@@ -503,7 +503,8 @@ export function buildWorld(scene) {
 
   // ===== لجنة مرور: تعديها بالراحة أو تدفع غرامة =====
   world.checkpoints = [];
-  (function () {
+  world.blinkT = 0;
+  [[-200, 1], [-410, -1]].forEach(function (cp) {
     const g = new THREE.Group();
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.0, 0.35), new THREE.MeshLambertMaterial({ color: '#2b3a44' }));
     post.position.set(ROAD_W * 0.34, 1.5, 0); g.add(post);
@@ -511,10 +512,27 @@ export function buildWorld(scene) {
     sign.position.set(ROAD_W * 0.34, 2.55, 0.12); g.add(sign);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.16, 0.16), new THREE.MeshLambertMaterial({ color: '#e0e6e8' }));
     arm.position.set(ROAD_W * 0.34 - 0.9, 2.0, 0); g.add(arm);
-    g.position.set(0, 0, -200);
+    // نور بيّاض أزرق/أحمر على اللوحة — بيبان بالليل وبيلمّع
+    const lampBlue = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8),
+      new THREE.MeshLambertMaterial({ color: '#2f7fff', emissive: '#2f7fff' }));
+    lampBlue.position.set(ROAD_W * 0.34 - 0.55, 3.2, 0.1); g.add(lampBlue);
+    const lampRed = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8),
+      new THREE.MeshLambertMaterial({ color: '#ff3b2f', emissive: '#3a0d08' }));
+    lampRed.position.set(ROAD_W * 0.34 + 0.55, 3.2, 0.1); g.add(lampRed);
+    g.position.set(0, 0, cp[0]);
+    if (cp[1] < 0) g.rotation.y = Math.PI;
     G.add(g);
-    world.checkpoints.push({ z: -200, group: g, cool: false });
-  })();
+    world.checkpoints.push({ z: cp[0], group: g, cool: false, blue: lampBlue, red: lampRed });
+  });
+  world.updateCheckpoints = function (dt) {
+    world.blinkT += dt;
+    const on = (world.blinkT % 0.7) < 0.35;
+    world.checkpoints.forEach(function (c) {
+      if (!c.blue) return;
+      c.blue.material.emissive.set(on ? '#2f7fff' : '#0b1c33');
+      c.red.material.emissive.set(on ? '#1a0705' : '#ff3b2f');
+    });
+  };
 
   world.barriers = [];
   [[-160, 1], [-345, -1]].forEach(function (p) {
