@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0150';
-import { createBus } from './bus.js?v=20270101-0150';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0150';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0150';
+import { buildWorld } from './world.js?v=20270101-0155';
+import { createBus } from './bus.js?v=20270101-0155';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0155';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0155';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -435,6 +435,15 @@ function updateHud() {
     if (ct) { if (cbar.textContent !== ct) cbar.textContent = ct; cbar.classList.add('on'); }
     else cbar.classList.remove('on');
   }
+  // جرس قبل المحطة اللي فيها راكب عايز ينزل
+  const nx = nearestStationAny();
+  if (nx) {
+    const d = Math.hypot(bus.pos.x - nx.x, bus.pos.z - nx.z);
+    const short = (nx.name || '').replace('موقف ', '').replace('محطة ', '');
+    const wants = (state.riders || []).some(function (r) { return short.indexOf(r.d) >= 0 || r.d.indexOf(short) >= 0; });
+    if (wants && d < 70 && d > 12 && bellIdx !== nx.name) { bellIdx = nx.name; bell(); toast('🔔 في راكب عايز ينزل في ' + nx.name); }
+    if (d > 90 && bellIdx === nx.name) bellIdx = -1;
+  }
   const hc = $('#hCity'); if (hc) hc.textContent = cityName();
   const wc = $('#weatherChip'), hw = $('#hWeather');
   if (wc && hw) {
@@ -539,6 +548,7 @@ function updateComfort(dt) {
 function comfortHit(amount) {
   state.comfort = Math.max(0, Math.min(100, state.comfort - amount));
   comfortDirty = true;
+  riderGrumbles(amount);
 }
 
 function checkRoadEvents(dt) {
@@ -663,6 +673,16 @@ function checkRoadEvents(dt) {
 }
 
 let stationSkip = false;
+// ===== جرس المحطة وردود فعل الركاب =====
+let bellIdx = -1, grumbleUntil = 0;
+const GRUMBLES = ['راكب: «يا عم على راحتك!»', 'راكب: «العربية بتترعش!»', 'راكب: «إحنا اتخضينا»', 'راكب: «هو الطريق كله مطبات؟»'];
+function bell() { beep(880, 0.11, 'sine', 0.05); setTimeout(function () { beep(1245, 0.16, 'sine', 0.05); }, 130); }
+function riderGrumbles(amount) {
+  if (performance.now() < grumbleUntil || state.pax <= 0 || amount < 5) return;
+  grumbleUntil = performance.now() + 6000;
+  if (Math.random() > 0.45) return;
+  toast(GRUMBLES[Math.floor(Math.random() * GRUMBLES.length)]);
+}
 function updateMinimap() {
   const canvas = $('#routeMap');
   if (!canvas) return;
