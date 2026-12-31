@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20261231-1050';
-import { createBus } from './bus.js?v=20261231-1050';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20261231-1050';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20261231-1050';
+import { buildWorld } from './world.js?v=20270101-0150';
+import { createBus } from './bus.js?v=20270101-0150';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0150';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0150';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -19,7 +19,8 @@ const ICONS = {
   gear: '<svg viewBox="0 0 24 24" ' + S + '><circle cx="12" cy="12" r="3"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>',
   menu: '<svg viewBox="0 0 24 24" ' + S + '><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   store: '<svg viewBox="0 0 24 24" ' + S + '><path d="M3.5 9.5V20h17V9.5"/><path d="M2.5 9.5 5 4h14l2.5 5.5z"/><path d="M9.5 20v-5.5h5V20"/></svg>',
-  horn: '<svg viewBox="0 0 24 24" ' + S + '><path d="M4 10v4h3l5 4V6l-5 4H4z"/><path d="M16 9.2c1.3 1.6 1.3 4.4 0 6"/><path d="M18.6 6.6c2.5 3 2.5 7.8 0 10.8"/></svg>'
+  horn: '<svg viewBox="0 0 24 24" ' + S + '><path d="M4 10v4h3l5 4V6l-5 4H4z"/><path d="M16 9.2c1.3 1.6 1.3 4.4 0 6"/><path d="M18.6 6.6c2.5 3 2.5 7.8 0 10.8"/></svg>',
+  rain: '<svg viewBox="0 0 24 24" ' + S + '><path d="M7 15h10a3.4 3.4 0 0 0 .3-6.8A5 5 0 0 0 7.6 8 3.5 3.5 0 0 0 7 15z"/><path d="M8.5 18l-.8 2M12 18l-.8 2M15.5 18l-.8 2"/></svg>'
 };
 $('#i1').innerHTML = ICONS.clock;
 $('#i2').innerHTML = ICONS.pin;
@@ -29,6 +30,7 @@ $('#btnHorn').innerHTML = ICONS.horn;
 $('#i4').innerHTML = ICONS.money;
 $('#i5').innerHTML = ICONS.fuel;
 $('#i6').innerHTML = ICONS.pin;
+$('#i7').innerHTML = ICONS.rain;
 
 const app = $('#app');
 let configuredFar = 520, configuredTraffic = 10;
@@ -57,7 +59,45 @@ function applyLook() {
 }
 applyLook();
 
+// ===== أنوار الأتوبيس بالليل =====
+const headlights = new THREE.Group();
+(function () {
+  function glowTex() {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(32, 10, 2, 32, 44, 92);
+    grd.addColorStop(0, 'rgba(255,246,205,0.72)');
+    grd.addColorStop(0.5, 'rgba(255,236,170,0.24)');
+    grd.addColorStop(1, 'rgba(255,236,170,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 64, 128);
+    return new THREE.CanvasTexture(c);
+  }
+  const tex = glowTex();
+  const lampMat = new THREE.MeshBasicMaterial({ color: '#fff6cd' });
+  const poolMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  [-0.72, 0.72].forEach(function (x) {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.1), lampMat);
+    lamp.position.set(x, 0.72, -2.56);
+    headlights.add(lamp);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 12), poolMat);
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(x * 0.7, 0.07, -8.4);
+    headlights.add(pool);
+  });
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.08), new THREE.MeshBasicMaterial({ color: '#ff5a3c' }));
+  tail.position.set(-0.8, 0.66, 2.55); headlights.add(tail);
+  const tail2 = tail.clone(); tail2.position.x = 0.8; headlights.add(tail2);
+  headlights.visible = false;
+  bus.root.add(headlights);
+})();
+function isNight() {
+  const h = (Math.floor(state.clock) % 1440) / 60;
+  return h >= 18.4 || h < 6.2;
+}
+
 const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0, riders: [], comfort: 100 };
+const BASE_BRAKE = bus.brakePower;
+let sprayT = 0;
 initSim(scene, world, bus, {
   clock: function () { return state.clock; },
   quality: function (q) {
@@ -359,10 +399,14 @@ function updateHud() {
   if (rw) {
     const fwd2 = bus.forward();
     const kmh2 = Math.abs(bus.speedKmh());
-    let kind = '', bestD = 0, rmsg = '';
+    let kind = '', bestD = 0, rmsg = '', lstate = '';
     (world.checkpoints || []).forEach(function (c) {
       const d = (c.z - bus.pos.z) * fwd2.z;
       if (d > 1 && d < 20 && (!bestD || d < bestD)) { bestD = d; kind = 'police'; }
+    });
+    if (!kind) (world.trafficLights || []).forEach(function (L) {
+      const d = (L.z - bus.pos.z) * fwd2.z;
+      if (L.state !== 'green' && d > 1 && d < 18 && (!bestD || d < bestD)) { bestD = d; kind = 'light'; lstate = L.state; }
     });
     if (!kind) (world.accidents || []).forEach(function (a) {
       const d = (a.z - bus.pos.z) * fwd2.z;
@@ -373,6 +417,7 @@ function updateHud() {
       if (d > 2 && d < 18 && (!bestD || d < bestD)) { bestD = d; kind = 'puddle'; }
     });
     if (kind === 'police') rmsg = 'لجنة مرور بعد ' + Math.round(bestD) + 'م' + (kmh2 > 35 ? ' · هدّي!' : '');
+    else if (kind === 'light') rmsg = (lstate === 'red' ? 'إشارة حمرا بعد ' : 'إشارة صفرا بعد ') + Math.round(bestD) + 'م · قف';
     else if (kind === 'accident') rmsg = 'حادثة قدامك بعد ' + Math.round(bestD) + 'م — خد بالك';
     else if (kind === 'puddle') rmsg = 'ميه على الطريق بعد ' + Math.round(bestD) + 'م';
     rw.className = 'roadwarn' + (kind ? ' on ' + kind : '') + (kind === 'police' && kmh2 > 35 ? ' fast' : '');
@@ -391,6 +436,13 @@ function updateHud() {
     else cbar.classList.remove('on');
   }
   const hc = $('#hCity'); if (hc) hc.textContent = cityName();
+  const wc = $('#weatherChip'), hw = $('#hWeather');
+  if (wc && hw) {
+    const w = sim.weather;
+    const wl = w === 'rain' ? 'مطر' : w === 'fog' ? 'ضباب' : w === 'haze' ? 'غبار' : '';
+    wc.classList.toggle('hide', !wl);
+    if (wl && hw.textContent !== wl) hw.textContent = wl;
+  }
   hud();
   if ((eco.level || 1) !== lastLevel) { lastLevel = eco.level || 1; if (world.setDifficulty) world.setDifficulty(lastLevel); }
   const goal = eco.goal || { progress: 0, target: 6 };
@@ -544,6 +596,19 @@ function checkRoadEvents(dt) {
           toast('ميه — عديت على هادي');
         }
       } else if (!inZone) p.hit = false;
+    });
+  }
+  if (world.trafficLights) {
+    world.trafficLights.forEach(function (L) {
+      const dz = Math.abs(z - L.z);
+      if (dz < 2.6 && L.state !== 'green' && !L.hit) {
+        L.hit = true;
+        if (Math.abs(bus.speedKmh()) > 15) {
+          comfortHit(5);
+          toast(L.state === 'red' ? 'عديت الإشارة الحمرا!' : 'عديت قبل ما الإشارة تفتح');
+          if (navigator.vibrate) navigator.vibrate(70);
+        }
+      } else if (dz > 8) L.hit = false;
     });
   }
   if (world.accidents) {
@@ -863,6 +928,10 @@ function animate(ts) {
     const power = veh.power * Math.max(0.45, 1 - eco.dmg / 260);
     const boosting = performance.now() < boostUntil;
     bus.maxSpeed = boosting ? 31.5 : 27;
+    headlights.visible = isNight();
+    // الأرض مبلولة في المطر: فرملة أطول وتماسك أقل
+    const wet = sim.weather === 'rain';
+    bus.brakePower = BASE_BRAKE * (wet ? 0.74 : 1);
     bus.update(dt, { steer: input.steer, throttle: input.throttle * power * (boosting ? 1.42 : 1), brake: input.brake });
     if (bus.speedKmh() > 1.5) {
       const empty = useFuel(dt * (0.045 + bus.speedKmh() / 1200) * veh.fuel);
@@ -888,6 +957,15 @@ function animate(ts) {
     checkRoadEvents(dt);
     checkHailers();
     world.updateTraffic(dt, bus.pos, Math.abs(bus.speed));
+    if (wet && Math.abs(bus.speed) > 9) {
+      sprayT += dt;
+      if (sprayT > 0.11) {
+        sprayT = 0;
+        const fwS = bus.forward();
+        if (world.splash) world.splash(bus.pos.x - fwS.x * 3.2, bus.pos.z - fwS.z * 3.2, 14);
+      }
+    }
+    if (world.updateLights) world.updateLights(dt);
     if (world.updateEffects) world.updateEffects(dt);
     const near = world.nearestTraffic(bus.pos);
     if (crashCooldown > 0) crashCooldown -= dt;
