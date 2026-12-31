@@ -135,14 +135,29 @@ function makeTrafficLight() {
   const g = new THREE.Group();
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 5.2, 6), new THREE.MeshLambertMaterial({ color: '#4a5257' }));
   pole.position.y = 2.6; g.add(pole);
-  const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.25, 0.36), new THREE.MeshLambertMaterial({ color: '#22282c' }));
-  box.position.set(0, 4.6, 0); g.add(box);
+  const sets = [];
   const cols = ['#ff4d3d', '#ffcc4d', '#3ddc84'];
-  cols.forEach((c, i) => {
-    const l = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8),
-      new THREE.MeshLambertMaterial({ color: c, emissive: i === 0 ? '#661008' : '#111111' }));
-    l.position.set(0, 5.0 - i * 0.36, 0.2); g.add(l);
-  });
+  function head(x) {
+    const h = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.5, 0.36), new THREE.MeshLambertMaterial({ color: '#22282c' }));
+    h.add(box);
+    const lamps = [];
+    cols.forEach(function (c, i) {
+      const l = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10),
+        new THREE.MeshLambertMaterial({ color: c, emissive: '#0a0c0d' }));
+      l.position.set(0, 0.42 - i * 0.42, 0.22);
+      h.add(l);
+      lamps.push(l);
+    });
+    h.position.set(x, 4.6, 0);
+    g.add(h);
+    sets.push(lamps);
+  }
+  head(0);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 0.1), new THREE.MeshLambertMaterial({ color: '#4a5257' }));
+  arm.position.set(-1.7, 5.38, 0); g.add(arm);
+  head(-3.3);
+  g.userData.lamps = sets;
   return g;
 }
 
@@ -303,14 +318,37 @@ export function buildWorld(scene) {
     G.add(p);
   }
 
-  [-60, -180].forEach(function (z) {
+  // ===== إشارات مرور شغالة: أخضر → أصفر → أحمر، وعربيات المرور بتحترمها =====
+  world.trafficLights = [];
+  world.lightT = 0;
+  [-85, -320].forEach(function (z, li) {
+    const lamps = [];
     [-1, 1].forEach(function (s) {
       const t = makeTrafficLight();
       t.position.set(s * (HALF_ROAD + 1.0), 0.2, z);
-      t.rotation.y = s > 0 ? Math.PI : 0;
+      t.rotation.y = s > 0 ? 0 : Math.PI;
       G.add(t);
+      t.userData.lamps.forEach(function (st) { lamps.push(st); });
     });
+    world.trafficLights.push({ z: z, lamps: lamps, offset: li * 12, state: '' });
   });
+  const LIGHT_ON = ['#ff4d3d', '#ffcc4d', '#3ddc84'];
+  world.updateLights = function (dt) {
+    world.lightT += dt;
+    for (let i = 0; i < world.trafficLights.length; i++) {
+      const L = world.trafficLights[i];
+      const p = (world.lightT + L.offset) % 24;      // دورة ٢٤ ثانية
+      const state = p < 11 ? 'green' : (p < 14 ? 'amber' : 'red');
+      if (state === L.state) continue;
+      L.state = state;
+      const on = state === 'green' ? 2 : (state === 'amber' ? 1 : 0);
+      L.lamps.forEach(function (set) {
+        set.forEach(function (lamp, k) {
+          lamp.material.emissive.set(k === on ? LIGHT_ON[k] : '#0a0c0d');
+        });
+      });
+    }
+  };
 
   const carCols = ['#c0392b', '#2b6cb0', '#2f9d6b', '#8e44ad', '#e67e22', '#ecf0f1', '#34495e'];
   for (let i = 0; i < 12; i++) {
@@ -590,6 +628,15 @@ export function buildWorld(scene) {
       }
       if (yielding) t.speed = Math.min(25, t.speed + dt * 7);
       else t.speed += (t.base - t.speed) * Math.min(1, dt * 0.7);
+      // إشارة حمرا/صفرا قدام العربية → تقف عند الخط
+      if (world.trafficLights && world.trafficLights.length) {
+        for (let k = 0; k < world.trafficLights.length; k++) {
+          const L = world.trafficLights[k];
+          if (L.state === 'green') continue;
+          const gap = t.dir < 0 ? (t.mesh.position.z - L.z) : (L.z - t.mesh.position.z);
+          if (gap > -0.5 && gap < 9) { t.speed = Math.max(0, t.speed - dt * 14); if (t.speed < 0.4) t.speed = 0; }
+        }
+      }
       t.mesh.position.z += t.dir * t.speed * dt;
       if (t.dir < 0 && t.mesh.position.z < Z_BOT) t.mesh.position.z = Z_TOP;
       if (t.dir > 0 && t.mesh.position.z > Z_TOP) t.mesh.position.z = Z_BOT;
