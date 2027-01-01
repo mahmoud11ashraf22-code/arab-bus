@@ -424,6 +424,14 @@ export function buildWorld(scene) {
         });
       });
     }
+    // نور أصفر بيلمّع على أشغال الطريق
+    if (world.roadworks) {
+      const onW = Math.sin(world.lightT * 5) > 0;
+      for (let j = 0; j < world.roadworks.length; j++) {
+        const lamp = world.roadworks[j].lamp;
+        if (lamp) lamp.material.emissive.set(onW ? '#ffb02e' : '#2a1c05');
+      }
+    }
   };
 
   const carCols = ['#c0392b', '#2b6cb0', '#2f9d6b', '#8e44ad', '#e67e22', '#ecf0f1', '#34495e'];
@@ -575,6 +583,34 @@ export function buildWorld(scene) {
     g.position.set(ac.x, 0, ac.z);
     G.add(g);
     world.accidents.push({ x: ac.x, z: ac.z, hx: ac.x + 0.4, hz: ac.z + 1.8, mesh: g, cool: false });
+  });
+
+  // ===== أشغال طريق: أقماع ولوح وحفرة — خد الحارة التانية =====
+  world.roadworks = [];
+  [{ x: 3.6, z: -228 }, { x: -3.6, z: -352 }].forEach(function (rw) {
+    const g = new THREE.Group();
+    const coneMat = new THREE.MeshLambertMaterial({ color: '#e8531f' });
+    const whiteMat = new THREE.MeshLambertMaterial({ color: '#f4f4f0' });
+    for (let i = 0; i < 4; i++) {
+      const cz = -3.2 + i * 2.1;
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 8), coneMat);
+      c.position.set(0, 0.35, cz); g.add(c);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.12, 8), whiteMat);
+      band.position.set(0, 0.44, cz); g.add(band);
+    }
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.9, 0.08), new THREE.MeshLambertMaterial({ color: '#f2d02b' }));
+    board.position.set(0, 1.5, 0.5); g.add(board);
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.1, 0.1), whiteMat);
+    legL.position.set(-0.6, 0.55, 0.5); g.add(legL);
+    const legR = legL.clone(); legR.position.x = 0.6; g.add(legR);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8),
+      new THREE.MeshLambertMaterial({ color: '#ffb02e', emissive: '#ffb02e' }));
+    lamp.position.set(0, 2.15, 0.5); g.add(lamp);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(1.1, 14), new THREE.MeshLambertMaterial({ color: '#26282c' }));
+    hole.rotation.x = -Math.PI / 2; hole.position.set(0, 0.02, -1.4); g.add(hole);
+    g.position.set(rw.x, 0, rw.z);
+    G.add(g);
+    world.roadworks.push({ x: rw.x, z: rw.z, hw: 2.0, hl: 4.6, cool: false, lamp: lamp });
   });
 
   // ===== لجنة مرور: تعديها بالراحة أو تدفع غرامة =====
