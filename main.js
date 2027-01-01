@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0255';
-import { createBus } from './bus.js?v=20270101-0255';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0255';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0255';
+import { buildWorld } from './world.js?v=20270101-0305';
+import { createBus } from './bus.js?v=20270101-0305';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0305';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0305';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -419,10 +419,15 @@ function updateHud() {
       const d = (p.z - bus.pos.z) * fwd2.z;
       if (d > 2 && d < 18 && (!bestD || d < bestD)) { bestD = d; kind = 'puddle'; }
     });
+    if (!kind) (world.roadworks || []).forEach(function (w) {
+      const d = (w.z - bus.pos.z) * fwd2.z;
+      if (d > 2 && d < 30 && (!bestD || d < bestD)) { bestD = d; kind = 'works'; }
+    });
     if (kind === 'police') rmsg = 'لجنة مرور بعد ' + Math.round(bestD) + 'م' + (kmh2 > 35 ? ' · هدّي!' : '');
     else if (kind === 'light') rmsg = (lstate === 'red' ? 'إشارة حمرا بعد ' : 'إشارة صفرا بعد ') + Math.round(bestD) + 'م · ' + (lrem < 1.5 ? 'استعد' : Math.ceil(lrem) + 'ث');
     else if (kind === 'accident') rmsg = 'حادثة قدامك بعد ' + Math.round(bestD) + 'م — خد بالك';
     else if (kind === 'puddle') rmsg = 'ميه على الطريق بعد ' + Math.round(bestD) + 'م';
+    else if (kind === 'works') rmsg = 'أشغال في الحارة بعد ' + Math.round(bestD) + 'م — خد الحارة التانية';
     rw.className = 'roadwarn' + (kind ? ' on ' + kind : '') + (kind === 'police' && kmh2 > 35 ? ' fast' : '');
     if (kind && rw.textContent !== rmsg) rw.textContent = rmsg;
   }
@@ -609,6 +614,20 @@ function checkRoadEvents(dt) {
           toast('ميه — عديت على هادي');
         }
       } else if (!inZone) p.hit = false;
+    });
+  }
+  if (world.roadworks) {
+    world.roadworks.forEach(function (w) {
+      const inZone = Math.abs(bus.pos.x - w.x) < w.hw && Math.abs(z - w.z) < w.hl;
+      if (inZone && !w.cool && Math.abs(bus.speed) > 1.5) {
+        w.cool = true;
+        bus.speed *= 0.86;
+        addWear(0.9);
+        comfortHit(6);
+        toast('خبطت في الأقماع! الحارة مقفولة — خد الحارة التانية');
+        if (navigator.vibrate) navigator.vibrate(90);
+        setTimeout(function () { w.cool = false; }, 1500);
+      }
     });
   }
   if (world.trafficLights) {
