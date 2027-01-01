@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0715';
-import { createBus } from './bus.js?v=20270101-0715';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0715';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0715';
+import { buildWorld } from './world.js?v=20270101-0730';
+import { createBus } from './bus.js?v=20270101-0730';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0730';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0730';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -108,6 +108,7 @@ function applyDensity() {
 
 initSim(scene, world, bus, {
   clock: function () { return state.clock; },
+  sound: applySound,
   density: applyDensity,
   riders: function () {
     const list = world.stations || [];
@@ -283,7 +284,7 @@ function activateBoost() {
   startEngine();
   beep(620, 0.12, 'triangle', 0.035);
   toast('توربو! دفعة سرعة قصيرة');
-  if (navigator.vibrate) navigator.vibrate(22);
+  buzz(22);
 }
 $('#btnBoost').addEventListener('pointerdown', function (e) { e.preventDefault(); activateBoost(); });
 
@@ -334,7 +335,18 @@ function beep(freq, dur, type, vol) {
     o.start(); o.stop(actx.currentTime + (dur || 0.12));
   } catch (e) { }
 }
-let engOsc = null, engGain = null, engFilter = null, audioOn = true;
+let engOsc = null, engGain = null, engFilter = null, audioOn = (sim.settings ? sim.settings.sound !== false : true);
+
+function applySound() {
+  audioOn = sim.settings ? sim.settings.sound !== false : true;
+  if (actx) { if (audioOn) { if (actx.state === 'suspended') actx.resume(); } else if (actx.state === 'running') actx.suspend(); }
+}
+
+function buzz(ms) {
+  if (!navigator.vibrate) return;
+  if (sim.settings && sim.settings.haptic === false) return;
+  navigator.vibrate(ms);
+}
 function startEngine() {
   if (engOsc || !audioOn) return;
   try {
@@ -671,7 +683,7 @@ function checkRoadEvents(dt) {
               comfortHit(12);
               bumpJolt = Math.max(bumpJolt, 0.2);
               toast('مطب بسرعة! الركاب اتضايقوا والعربية اتأذت');
-              if (navigator.vibrate) navigator.vibrate(140);
+              buzz(140);
             }
           }
         }
@@ -691,7 +703,7 @@ function checkRoadEvents(dt) {
           const fw = bus.forward();
           if (world.splash) world.splash(bus.pos.x + fw.x * 3, z + fw.z * 3, kmh);
           toast('ميه على الطريق! رشّ ميه والرحلة اتلخبطت');
-          if (navigator.vibrate) navigator.vibrate(70);
+          buzz(70);
         } else if (kmh > 10) {
           bus.speed *= 0.95;
           comfortHit(2);
@@ -711,7 +723,7 @@ function checkRoadEvents(dt) {
         addWear(0.9);
         comfortHit(6);
         toast('خبطت في الأقماع! الحارة مقفولة — خد الحارة التانية');
-        if (navigator.vibrate) navigator.vibrate(90);
+        buzz(90);
         setTimeout(function () { w.cool = false; }, 1500);
       }
     });
@@ -724,7 +736,7 @@ function checkRoadEvents(dt) {
         if (Math.abs(bus.speedKmh()) > 15) {
           comfortHit(5);
           toast(L.state === 'red' ? 'عديت الإشارة الحمرا!' : 'عديت قبل ما الإشارة تفتح');
-          if (navigator.vibrate) navigator.vibrate(70);
+          buzz(70);
         }
       } else if (dz > 8) L.hit = false;
     });
@@ -739,7 +751,7 @@ function checkRoadEvents(dt) {
           a.cool = true;
           toast('خبطت في الحادثة! خد بالك وعدي جنبها');
           setTimeout(function () { a.cool = false; }, 2500);
-          if (navigator.vibrate) navigator.vibrate(150);
+          buzz(150);
         }
       }
     });
@@ -756,7 +768,7 @@ function checkRoadEvents(dt) {
           else toast('لجنة! كنت سريع ومفيش فلوس للغرامة');
           comfortHit(6);
           bus.speed *= 0.9;
-          if (navigator.vibrate) navigator.vibrate(90);
+          buzz(90);
         } else {
           toast('اللجنة — عديت تمام');
         }
@@ -1263,6 +1275,7 @@ window.addEventListener('pagehide', save);
 loadSave();
 if (world.setDifficulty) world.setDifficulty(levelOf());
 applyDensity();
+applySound();
 let lastLevel = levelOf();
 updateHud();
 updateMinimap();
