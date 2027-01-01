@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0505';
-import { createBus } from './bus.js?v=20270101-0505';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0505';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0505';
+import { buildWorld } from './world.js?v=20270101-0515';
+import { createBus } from './bus.js?v=20270101-0515';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0515';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset } from './eco.js?v=20270101-0515';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -1060,6 +1060,12 @@ function animate(ts) {
       }
     }
     checkStation();
+    // يوم جديد → هدف اليوم بيتجدد
+    const gameDay = 1 + Math.floor(state.clock / 1440);
+    if (eco.goal && eco.goal.day !== gameDay) {
+      goalReset(gameDay);
+      toast('🌅 يوم جديد — هدف النهاردة: ' + (eco.goal.target || 6) + ' راكب');
+    }
     if ((bus.loop || 0) !== lastLoop) {
       lastLoop = bus.loop || 0;
       const lapDropped = state.trip.dropped - lapStartDropped;
