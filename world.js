@@ -819,6 +819,20 @@ export function buildWorld(scene) {
       }
       if (yielding) t.speed = Math.min(25, t.speed + dt * 7);
       else t.speed += (t.base - t.speed) * Math.min(1, dt * 0.7);
+      // مسافة أمان: متجيش في العربية اللي قدامها في نفس الحارة
+      let leader = null, bestGap = 1e9;
+      for (let j = 0; j < world.traffic.length; j++) {
+        if (j === i) continue;
+        const o = world.traffic[j];
+        if (o.dir !== t.dir) continue;
+        if (Math.abs(o.mesh.position.x - t.mesh.position.x) > 1.6) continue;
+        const gap = (o.mesh.position.z - t.mesh.position.z) * t.dir;
+        if (gap > 0 && gap < bestGap) { bestGap = gap; leader = o; }
+      }
+      if (leader && bestGap < 13) {
+        const want = Math.max(0, leader.speed - Math.max(0, (7.5 - bestGap)) * 1.4);
+        if (want < t.speed) t.speed = want;
+      }
       // إشارة حمرا/صفرا قدام العربية → تقف عند الخط
       if (world.trafficLights && world.trafficLights.length) {
         for (let k = 0; k < world.trafficLights.length; k++) {
