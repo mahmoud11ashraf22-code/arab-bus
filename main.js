@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0415';
-import { createBus } from './bus.js?v=20270101-0415';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0415';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0415';
+import { buildWorld } from './world.js?v=20270101-0425';
+import { createBus } from './bus.js?v=20270101-0425';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0425';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0425';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -851,11 +851,16 @@ function openStation(st, idx) {
   if (tp && (tp.dropped || tp.stops)) {
     html += '<div class="st">الرحلة: نزّلت ' + tp.dropped + ' راكب · إكراميات ' + tp.tips + ' ج · ' + tp.stops + ' وقفة · رضا ' + Math.round(state.comfort) + '%' + (state.laps ? ' · لفّات ' + state.laps : '') + '</div>';
   }
-  html += '<button class="btn" id="btnBoard">افتح الأبواب واركّب الركاب</button>';
+  if (room <= 0) {
+    html += '<button class="btn" id="btnBoard" disabled style="opacity:.55">الأتوبيس مليان — نزّل حد الأول</button>';
+  } else {
+    html += '<button class="btn" id="btnBoard">افتح الأبواب واركّب الركاب</button>';
+  }
   html += '<button class="btn ghost" id="btnSkip">كمّل من غير ما تركب حد</button>';
   $('#stationInner').innerHTML = html;
   $('#stationSheet').classList.add('on');
-  $('#btnBoard').onclick = function () { boardPassengers(st, idx); };
+  const bb2 = $('#btnBoard');
+  if (bb2 && room > 0) bb2.onclick = function () { boardPassengers(st, idx); };
   $('#btnSkip').onclick = function () {
     $('#stationSheet').classList.remove('on');
     atStation = false;
@@ -876,6 +881,11 @@ function boardPassengers(st, idx) {
     const need = p.userData.seats || 1;
     if (need <= seatsLeft) { seatsLeft -= need; list.push(p); }   // الراكب اللي مكانه مش فاضي بيستنى المرة الجاية
   });
+  if (!list.length) {
+    boarding = false;
+    toast('مفيش مكان فاضي — محدش ركب');
+    return;
+  }
   let i = 0, total = 0;
   (function step() {
     if (i >= list.length) {
