@@ -501,6 +501,31 @@ export function buildWorld(scene) {
   });
   world.station = world.stations[1];
 
+  // ===== عمود نور فوق المحطة الجاية =====
+  const beacon = new THREE.Group();
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 13, 12, 1, true),
+    new THREE.MeshBasicMaterial({ color: '#4cf0c0', transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }));
+  beam.position.y = 6.5; beacon.add(beam);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 3.2, 24),
+    new THREE.MeshBasicMaterial({ color: '#4cf0c0', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; beacon.add(ring);
+  beacon.visible = false;
+  G.add(beacon);
+  world.beacon = beacon;
+  world.beamT = 0;
+  world.setNextStation = function (x, z, show) {
+    if (!show) { beacon.visible = false; return; }
+    beacon.visible = true;
+    beacon.position.set(x, 0.2, z);
+  };
+  world.updateBeacon = function (dt) {
+    if (!beacon.visible) return;
+    world.beamT += dt;
+    const k = 0.3 + Math.abs(Math.sin(world.beamT * 1.8)) * 0.25;
+    beam.material.opacity = k;
+    ring.material.opacity = 0.35 + Math.abs(Math.sin(world.beamT * 1.8)) * 0.3;
+  };
+
   // ===== أحداث الطريق: مطبات، أعمال طريق، محطة بنزين =====
   world.bumps = [];
   [-95, -230, -400].forEach(function (z) {
