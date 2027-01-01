@@ -40,6 +40,19 @@ export function vehicleOf(id) { return VEHICLES.find(v => v.id === id) || VEHICL
 export function currentVehicle() { return vehicleOf(eco.veh); }
 export function ownedRecord(id) { return eco.owned.find(o => o.id === id); }
 
+// تبديل العربية اللي بتسوقها من اللي مملوكين
+export function selectVehicle(id) {
+  if (id === eco.veh) return 'same';
+  const rec = ownedRecord(id);
+  if (!rec) return 'notowned';
+  eco.veh = id;
+  const v = vehicleOf(id);
+  eco.fuel = Math.min(eco.fuel, v.tank);
+  eco.dmg = Math.max(0, 100 - (rec.cond == null ? 100 : rec.cond));
+  saveEco(); hud();
+  return 'ok';
+}
+
 export function saveEco() { try { localStorage.setItem(KEY, JSON.stringify(eco)); } catch (e) { } }
 
 export function loadEco() {
@@ -349,9 +362,18 @@ function compareHTML(selId) {
   h += '<tr><td>قوة</td><td>×' + cur.power.toFixed(2) + '</td><td>×' + v.power.toFixed(2) + '</td></tr>';
   h += '<tr><td>حالة</td><td>' + Math.round(100 - eco.dmg) + '%</td><td>' + cond + '%</td></tr>';
   h += '<tr><td>سعر</td><td>—</td><td>' + Math.round(price).toLocaleString('en-US') + ' ج</td></tr></table>';
-  if (owned) h += '<div class="st">العربية دي موجودة عندك في الجراج</div>';
+  if (owned) {
+    if (eco.veh === v.id) h += '<div class="st">دي العربية اللي بتسوقها دلوقتي</div>';
+    else h += '<button class="btn alt" id="btnSwap">بدّل للعربية دي</button>';
+  }
   else h += '<button class="btn" id="btnBuy">اشتري بـ ' + Math.round(price).toLocaleString('en-US') + ' ج</button>';
   setTimeout(function () {
+    const sw = document.getElementById('btnSwap');
+    if (sw) sw.onclick = function () {
+      const r = selectVehicle(v.id);
+      if (r === 'ok') toastEco('بقيت بتسوق ' + v.name);
+      openShowroom();
+    };
     const b = document.getElementById('btnBuy');
     if (b) b.onclick = function () {
       // الشراءات الغالية بتحتاج ضغطة تأكيد تانية
