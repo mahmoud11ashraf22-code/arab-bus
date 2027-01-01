@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0730';
-import { createBus } from './bus.js?v=20270101-0730';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0730';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0730';
+import { buildWorld } from './world.js?v=20270101-0745';
+import { createBus } from './bus.js?v=20270101-0745';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0745';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0745';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -106,8 +106,31 @@ function applyDensity() {
   if (world.setTrafficLimit) world.setTrafficLimit(cap);
 }
 
+function rescueToStation() {
+  const list = world.stations || [];
+  if (!list.length) return;
+  let best = null, bd = 1e9;
+  for (let i = 0; i < list.length; i++) {
+    const d = Math.hypot(bus.pos.x - list[i].x, bus.pos.z - list[i].z);
+    if (d < bd) { bd = d; best = list[i]; }
+  }
+  if (!best) return;
+  bus.pos.set(best.x, 0, best.z);
+  bus.yaw = 0;
+  bus.speed = 0;
+  if (bus.sync) bus.sync();
+  pedals.gas = 0; pedals.brake = 0; input.throttle = 0; input.brake = 0; input.steer = 0;
+  Object.keys(keys).forEach(function (k) { keys[k] = false; });
+  dragging = false;
+  atStation = false;
+  stationSkip = true;
+  save();
+  toast('رجعتك ' + best.name.replace('موقف ', '') + ' — كمّل من هنا');
+}
+
 initSim(scene, world, bus, {
   clock: function () { return state.clock; },
+  rescue: rescueToStation,
   sound: applySound,
   density: applyDensity,
   riders: function () {
