@@ -262,12 +262,25 @@ export function openGarage() {
   html += '<div class="gauge"><span>حالة</span><div class="bar dmg"><i style="width:' + (100 - eco.dmg) + '%"></i></div><b>' + Math.round(100 - eco.dmg) + '%</b></div>';
   html += '<div class="gauge"><span>عداد</span><b class="wide">' + Math.round(eco.odo / 1000) + ' كم</b></div>';
   html += '<div class="gauge"><span>فلوس</span><b class="wide">' + Math.round(eco.money).toLocaleString('en-US') + ' ج</b></div>';
-  html += '<button class="btn" id="btnRefuel">تعبئة وقود — ' + Math.round(refuelCost()) + ' ج</button>';
+  const needFuel = v.tank - eco.fuel >= 0.5;
+  const needRepair = eco.dmg >= 0.5;
+  const fullTotal = Math.round((needFuel ? refuelCost() : 0) + (needRepair ? repairCost() : 0));
+  if (needFuel && needRepair) html += '<button class="btn" id="btnFull">صلّح وعبي الكل — ' + fullTotal + ' ج</button>';
+  html += '<button class="btn' + (needFuel && needRepair ? ' alt' : '') + '" id="btnRefuel">تعبئة وقود — ' + Math.round(refuelCost()) + ' ج</button>';
   html += '<button class="btn alt" id="btnRepair">إصلاح التلف — ' + Math.round(repairCost()) + ' ج</button>';
   html += '<div class="row2"><button class="btn ghost" id="btnLedger">دفتر الحسابات</button><button class="btn ghost" id="btnGoShow">المعرض</button></div>';
   html += '<button class="btn ghost" id="btnCloseG">قفل</button>';
   sheet('#garageSheet', html);
   startPreview($('#pvCanvas'), eco.veh);
+  const bf = $('#btnFull');
+  if (bf) bf.onclick = function () {
+    if (eco.money < fullTotal) return toastEco('الفلوس مش كفاية — محتاج ' + fullTotal + ' ج');
+    const r1 = refuel();
+    const r2v = repair();
+    if (r1 === 'money' || r2v === 'money') { openGarage(); return toastEco('الفلوس مش كفت الكل'); }
+    toastEco('اتعبت وصلّحت — ' + fullTotal + ' ج');
+    openGarage();
+  };
   $('#btnRefuel').onclick = function () {
     const cost = Math.round(refuelCost());
     const r = refuel();
