@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-1800';
-import { createBus } from './bus.js?v=20270101-1800';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-1800';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-1800';
+import { buildWorld } from './world.js?v=20270101-2000';
+import { createBus } from './bus.js?v=20270101-2000';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-2000';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-2000';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -1187,13 +1187,15 @@ function animate(ts) {
     // الأرض مبلولة في المطر: فرملة أطول وتماسك أقل
     const wet = weatherNow() === 'rain';
     bus.brakePower = BASE_BRAKE * (wet ? 0.74 : 1);
-    bus.update(dt, { steer: input.steer, throttle: input.throttle * power * (boosting ? 1.42 : 1), brake: input.brake });
+    // وقود خلص = مفيش سحب من المتور خالص (العربية بتكمل بالعزم اللي فيها وتقف لوحدها)
+    const dry = eco.fuel <= 0.01;
+    if (dry) {
+      if (!emptyWarned) { emptyWarned = true; pedals.gas = 0; toastEco('الوقود خلص — افتح الجراج 🧰 وعبي'); }
+    } else emptyWarned = false;
+    const gas = dry ? 0 : input.throttle * power * (boosting ? 1.42 : 1);
+    bus.update(dt, { steer: input.steer, throttle: gas, brake: input.brake });
+    if (!dry && bus.speedKmh() > 1.5) useFuel(dt * (0.045 + bus.speedKmh() / 1200) * veh.fuel);
     if (bus.speedKmh() > 1.5) {
-      const empty = useFuel(dt * (0.045 + bus.speedKmh() / 1200) * veh.fuel);
-      if (empty) {
-        pedals.gas = 0;
-        if (!emptyWarned) { emptyWarned = true; toastEco('الوقود خلص — افتح الجراج 🧰 وعبي'); }
-      } else emptyWarned = false;
       addWear(dt * (0.004 + Math.abs(bus.speed) * 0.0011));
       eco.odo += Math.abs(bus.speed) * dt;
     }
