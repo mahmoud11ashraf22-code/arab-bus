@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0405';
-import { createBus } from './bus.js?v=20270101-0405';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0405';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0405';
+import { buildWorld } from './world.js?v=20270101-0415';
+import { createBus } from './bus.js?v=20270101-0415';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0415';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0415';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -340,9 +340,14 @@ function updateEngine(kmh, throttle) {
 }
 window.addEventListener('pointerdown', function () { startEngine(); startSkid(); }, { once: true });
 
+let hornCd = 0;
 function horn() {
   beep(392, 0.28, 'square', 0.05);
   setTimeout(function () { beep(294, 0.24, 'square', 0.05); }, 150);
+  if (world.hornBlast) world.hornBlast(bus.pos.x, bus.pos.z);
+  // الركاب بيتضايقوا من الكلاكس الزيادة
+  const nowH = performance.now();
+  if (state.pax > 0 && nowH > hornCd) { hornCd = nowH + 1500; comfortHit(1); }
 }
 
 let toastT = null;
