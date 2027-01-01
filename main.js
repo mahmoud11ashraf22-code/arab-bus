@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270102-0000';
-import { createBus } from './bus.js?v=20270102-0000';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-0000';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-0000';
+import { buildWorld } from './world.js?v=20270102-0300';
+import { createBus } from './bus.js?v=20270102-0300';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-0300';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-0300';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -637,6 +637,7 @@ function openFuel() {
   };
 }
 
+let hailFullWarned = false;
 function checkHailers() {
   if (!world.hailers || Math.abs(bus.speed) > 0.4) return;
   for (let i = 0; i < world.hailers.length; i++) {
@@ -644,6 +645,15 @@ function checkHailers() {
     if (!m.visible || m.userData.taken) continue;
     const d = Math.hypot(bus.pos.x - m.position.x, bus.pos.z - m.position.z);
     if (d < 6) {
+      // مفيش مكان: الراكب مابيركبش ومابيدفعش أجرة (قبل كده كان بياخد أجرة وإكس بي من غير ما يركب)
+      if (paxSeats() >= currentVehicle().cap) {
+        if (!hailFullWarned) {
+          hailFullWarned = true;
+          toast('مفيش مكان فاضي — الراكب مش ركب');
+          setTimeout(function () { hailFullWarned = false; }, 4000);
+        }
+        return;
+      }
       m.userData.taken = true;
       const fare = m.userData.fare;
       const target = new THREE.Vector3(bus.pos.x + 0.2, 0.2, bus.pos.z + 1.6);
@@ -655,10 +665,10 @@ function checkHailers() {
         if (k < 1) requestAnimationFrame(walk);
         else { m.visible = false; setTimeout(function () { world.respawnHailer(m); }, 25000); }
       })();
-      if (paxSeats() < currentVehicle().cap) {
-        state.riders.push({ d: m.userData.dest, f: fare, s: 1, m: 1, t: 'normal' });
-        state.pax = paxSeats();
-      }
+      state.riders.push({ d: m.userData.dest, f: fare, s: 1, m: 1, t: 'normal' });
+      state.pax = paxSeats();
+      eco.paxTotal = (eco.paxTotal || 0) + 1;   // راكب الشارع بيتحسب في إجمالي الركاب كمان
+      saveEco();
       earn(fare, 'راكب من الشارع — ' + m.userData.dest); addXp(4); goalAdd(1);
       beep(760, 0.08, 'sine');
       toast('ركب راكب من الشارع — ' + fare + ' ج');
