@@ -471,5 +471,11 @@ export function testContract() {
 export function activeContractText() {
   if (!sim.active) return '';
   const a = sim.active;
-  return (a.carried ? 'سلّم ' + a.cargo + ' في ' : 'استلم ' + a.cargo + ' من ') + stName(a.carried ? a.to : a.from);
+  let txt = (a.carried ? 'سلّم ' + a.cargo + ' في ' : 'استلم ' + a.cargo + ' من ') + stName(a.carried ? a.to : a.from);
+  if (a.deadline && clockFn) {
+    const left = Math.round(a.deadline - clockFn());
+    if (left > 0) txt += ' · باقي ' + left + 'د ⏱';
+    else txt += ' · اتأخرت ⚠';
+  } else if (a.urgent) txt += ' · مستعجل ⏱';
+  return txt;
 }
