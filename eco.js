@@ -354,6 +354,18 @@ function compareHTML(selId) {
   setTimeout(function () {
     const b = document.getElementById('btnBuy');
     if (b) b.onclick = function () {
+      // الشراءات الغالية بتحتاج ضغطة تأكيد تانية
+      if (price >= 5000 && b.getAttribute('data-ok') !== '1') {
+        b.setAttribute('data-ok', '1');
+        b.textContent = 'متأكد؟ اضغط تاني للشراء — ' + Math.round(price).toLocaleString('en-US') + ' ج';
+        setTimeout(function () {
+          if (document.body.contains(b)) {
+            b.removeAttribute('data-ok');
+            b.textContent = 'اشتري بـ ' + Math.round(price).toLocaleString('en-US') + ' ج';
+          }
+        }, 5000);
+        return;
+      }
       const r = buyVehicle(v.id, price, (used ? 'مستعملة ' : '') + v.name, cond);
       if (r === 'money') return toastEco('الفلوس مش كفاية');
       if (used) eco.market = eco.market.filter(m => m.id !== selId);
