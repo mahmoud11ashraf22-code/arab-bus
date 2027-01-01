@@ -27,6 +27,7 @@ export const sim = {
   carried: false,
   company: { name: 'شركة النيل للنقل', rep: 55, employees: [], day: 1 },
   settings: { quality: 'med', autoQuality: true, rain: true, weatherOverride: '' },
+  ach: [],
   paid: 0, delivered: 0, lastTick: 0
 };
 
@@ -50,6 +51,7 @@ export function loadSim() {
   if (typeof sim.settings.weatherOverride !== 'string') sim.settings.weatherOverride = '';
   if (typeof sim.paid !== 'number') sim.paid = 0;
   if (typeof sim.delivered !== 'number') sim.delivered = 0;
+  if (!Array.isArray(sim.ach)) sim.ach = [];
   if (typeof sim.carried !== 'boolean') sim.carried = false;
   if (!sim.contracts || !sim.contracts.length) genContracts();
   saveSim();
@@ -325,6 +327,7 @@ const I = {
   gear: '<svg viewBox="0 0 24 24" ' + SVG + '><circle cx="12" cy="12" r="3"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>',
   book: '<svg viewBox="0 0 24 24" ' + SVG + '><path d="M4.5 4.5h11a3 3 0 0 1 3 3v12H7.5a3 3 0 0 1-3-3z"/><path d="M4.5 16.5h14"/></svg>',
   store: '<svg viewBox="0 0 24 24" ' + SVG + '><path d="M3.5 9.5V20h17V9.5"/><path d="M2.5 9.5 5 4h14l2.5 5.5z"/><path d="M9.5 20v-5.5h5V20"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" ' + SVG + '><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 5.5H4.5v1.5a3 3 0 0 0 3 3M17 5.5h2.5V7a3 3 0 0 1-3 3"/><path d="M12 13v4M8.5 20h7"/></svg>',
   person: '<svg viewBox="0 0 24 24" ' + SVG + '><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c.6-3.6 3.6-6 7.2-6s6.6 2.4 7.2 6"/></svg>',
   menu: '<svg viewBox="0 0 24 24" ' + SVG + '><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 };
@@ -346,6 +349,7 @@ export function openMenu() {
   h += '<button class="tile" id="mGarage">' + I.gear + '<span>الجراج</span></button>';
   h += '<button class="tile" id="mShow">' + I.store + '<span>المعرض</span></button>';
   h += '<button class="tile" id="mLedger">' + I.book + '<span>الحسابات</span></button>';
+  h += '<button class="tile" id="mAch">' + I.trophy + '<span>الإنجازات</span></button>';
   h += '<button class="tile" id="mRiders">' + I.person + '<span>الركاب</span></button>';
   h += '<button class="tile" id="mHelp">' + I.book + '<span>طريقة اللعب</span></button>';
   h += '<button class="tile" id="mSettings">' + I.gear + '<span>الإعدادات</span></button>';
@@ -358,6 +362,7 @@ export function openMenu() {
   $('#mGarage').onclick = function () { closeSheets(); openGarage(); };
   $('#mShow').onclick = function () { closeSheets(); openShowroom(); };
   $('#mLedger').onclick = function () { closeSheets(); openLedger(); };
+  $('#mAch').onclick = openAchievements;
   $('#mRiders').onclick = openRiders;
   $('#mHelp').onclick = openHelp;
   $('#mSettings').onclick = openSettingsPanel;
@@ -412,6 +417,52 @@ export function openRiders() {
   h += '<button class="btn ghost" id="rBack">رجوع</button>';
   sheet('#riderSheet', h);
   $('#rBack').onclick = openMenu;
+}
+
+/* ===== الإنجازات ===== */
+export const ACH = [
+  { id: 'pax1', name: 'أول راكب', desc: 'ركّب أول راكب في الأتوبيس', test: function (s) { return s.paxTotal >= 1; } },
+  { id: 'pax25', name: '٢٥ راكب', desc: 'وصّل ٢٥ راكب إجمالي', test: function (s) { return s.paxTotal >= 25; } },
+  { id: 'pax100', name: '١٠٠ راكب', desc: 'وصّل ١٠٠ راكب إجمالي', test: function (s) { return s.paxTotal >= 100; } },
+  { id: 'drop10', name: 'نزّلت ١٠', desc: 'نزّل ١٠ ركاب في رحلة واحدة', test: function (s) { return s.dropped >= 10; } },
+  { id: 'contract1', name: 'أول عقد', desc: 'سلّم أول عقد شحن', test: function (s) { return s.delivered >= 1; } },
+  { id: 'earn1000', name: '١٠٠٠ ج', desc: 'اكسب ١٠٠٠ ج إجمالي', test: function (s) { return s.earned >= 1000; } },
+  { id: 'lap1', name: 'لفّة كاملة', desc: 'خلّص لفّة على الطريق كله', test: function (s) { return s.laps >= 1; } },
+  { id: 'lap5', name: '٥ لفّات', desc: 'خلّص ٥ لفّات', test: function (s) { return s.laps >= 5; } },
+  { id: 'car2', name: 'عربية تانية', desc: 'امتلك عربيتين', test: function (s) { return s.owned >= 2; } },
+  { id: 'staff3', name: 'شركة شغّالة', desc: 'عيّن ٣ موظفين', test: function (s) { return s.employees >= 3; } },
+  { id: 'level5', name: 'مستوى ٥', desc: 'اوصل للمستوى الخامس', test: function (s) { return s.level >= 5; } }
+];
+
+export function checkAchievements(st) {
+  if (!Array.isArray(sim.ach)) sim.ach = [];
+  let changed = false;
+  for (let i = 0; i < ACH.length; i++) {
+    const a = ACH[i];
+    if (sim.ach.indexOf(a.id) >= 0) continue;
+    let ok = false;
+    try { ok = !!a.test(st || {}); } catch (e) { ok = false; }
+    if (ok) {
+      sim.ach.push(a.id);
+      changed = true;
+      toastEco('🏆 إنجاز: ' + a.name);
+    }
+  }
+  if (changed) saveSim();
+  return changed;
+}
+
+export function openAchievements() {
+  const got = Array.isArray(sim.ach) ? sim.ach : [];
+  let h = '<h2>' + I.trophy + ' الإنجازات</h2><div class="st">' + got.length + ' من ' + ACH.length + ' — بتتفتح لوحدها وانت بتلعب</div>';
+  h += '<div class="cards">';
+  ACH.forEach(function (a) {
+    const on = got.indexOf(a.id) >= 0;
+    h += '<div class="card' + (on ? ' sel' : '') + '"><b>' + (on ? '🏆 ' : '🔒 ') + a.name + '</b><span>' + a.desc + '</span><i>' + (on ? 'تم' : 'مقفول') + '</i></div>';
+  });
+  h += '</div><button class="btn ghost" id="aBack">رجوع</button>';
+  sheet('#achSheet', h);
+  $('#aBack').onclick = openMenu;
 }
 
 export function openContracts() {
