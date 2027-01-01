@@ -30,7 +30,7 @@ export const sim = {
   paid: 0, delivered: 0, lastTick: 0
 };
 
-let SCENE = null, WORLD = null, BUS = null, rain = null, rainGeo = null, clockFn = null, qualityFn = null;
+let SCENE = null, WORLD = null, BUS = null, rain = null, rainGeo = null, clockFn = null, qualityFn = null, ridersFn = null;
 const $ = s => document.querySelector(s);
 
 export function cityOf(id) { return CITIES.find(c => c.id === id) || CITIES[0]; }
@@ -59,6 +59,7 @@ export function init(scene, world, bus, opts) {
   SCENE = scene; WORLD = world; BUS = bus;
   clockFn = opts && opts.clock;
   qualityFn = opts && opts.quality;
+  ridersFn = opts && opts.riders;
   sim.inited = true;
   buildRain();
   applyWeather(true);
@@ -324,6 +325,7 @@ const I = {
   gear: '<svg viewBox="0 0 24 24" ' + SVG + '><circle cx="12" cy="12" r="3"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>',
   book: '<svg viewBox="0 0 24 24" ' + SVG + '><path d="M4.5 4.5h11a3 3 0 0 1 3 3v12H7.5a3 3 0 0 1-3-3z"/><path d="M4.5 16.5h14"/></svg>',
   store: '<svg viewBox="0 0 24 24" ' + SVG + '><path d="M3.5 9.5V20h17V9.5"/><path d="M2.5 9.5 5 4h14l2.5 5.5z"/><path d="M9.5 20v-5.5h5V20"/></svg>',
+  person: '<svg viewBox="0 0 24 24" ' + SVG + '><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c.6-3.6 3.6-6 7.2-6s6.6 2.4 7.2 6"/></svg>',
   menu: '<svg viewBox="0 0 24 24" ' + SVG + '><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 };
 
@@ -344,6 +346,7 @@ export function openMenu() {
   h += '<button class="tile" id="mGarage">' + I.gear + '<span>الجراج</span></button>';
   h += '<button class="tile" id="mShow">' + I.store + '<span>المعرض</span></button>';
   h += '<button class="tile" id="mLedger">' + I.book + '<span>الحسابات</span></button>';
+  h += '<button class="tile" id="mRiders">' + I.person + '<span>الركاب</span></button>';
   h += '<button class="tile" id="mHelp">' + I.book + '<span>طريقة اللعب</span></button>';
   h += '<button class="tile" id="mSettings">' + I.gear + '<span>الإعدادات</span></button>';
   h += '</div>';
@@ -355,6 +358,7 @@ export function openMenu() {
   $('#mGarage').onclick = function () { closeSheets(); openGarage(); };
   $('#mShow').onclick = function () { closeSheets(); openShowroom(); };
   $('#mLedger').onclick = function () { closeSheets(); openLedger(); };
+  $('#mRiders').onclick = openRiders;
   $('#mHelp').onclick = openHelp;
   $('#mSettings').onclick = openSettingsPanel;
   $('#mClose').onclick = closeSheets;
@@ -388,6 +392,26 @@ export function openHelp() {
   h += '<button class="btn ghost" id="hBack">رجوع</button>';
   sheet('#helpSheet', h);
   $('#hBack').onclick = openMenu;
+}
+
+export function openRiders() {
+  const rows = ridersFn ? ridersFn() : { list: [], cap: 0, pax: 0 };
+  let h = '<h2>' + I.person + ' الركاب على الأتوبيس</h2>';
+  h += '<div class="st">' + rows.pax + ' من ' + rows.cap + ' كرسي · دخل الرحلة ' + Math.round(rows.earned || 0) + ' ج</div>';
+  if (!rows.list.length) {
+    h += '<div class="st">مفيش ركاب — قف عند أي موقف فيه ناس مستنيين واركبهم</div>';
+  } else {
+    h += '<div class="cards">';
+    rows.list.forEach(function (r) {
+      const away = r.dist === null || r.dist === undefined ? '' : (r.dist < 0 ? 'فات الموقف' : 'على بعد ' + Math.round(r.dist) + 'م');
+      h += '<div class="card"><b>' + r.dest + '</b><span>' + (r.seats > 1 ? r.seats + ' كراسي · ' : '') + (r.type === 'vip' ? 'راكب VIP · ' : '') + (away || 'مش في الطريق') + '</span><i>' + Math.round(r.fare || 0) + ' ج</i></div>';
+    });
+    h += '</div>';
+    if (rows.nextName) h += '<div class="st">أقرب موقف: ' + rows.nextName + (rows.nextDist ? ' · ' + Math.round(rows.nextDist) + 'م' : '') + '</div>';
+  }
+  h += '<button class="btn ghost" id="rBack">رجوع</button>';
+  sheet('#riderSheet', h);
+  $('#rBack').onclick = openMenu;
 }
 
 export function openContracts() {
