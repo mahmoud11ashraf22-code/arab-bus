@@ -423,22 +423,25 @@ export function openRiders() {
 
 /* ===== الإنجازات ===== */
 export const ACH = [
-  { id: 'pax1', name: 'أول راكب', desc: 'ركّب أول راكب في الأتوبيس', test: function (s) { return s.paxTotal >= 1; } },
-  { id: 'pax25', name: '٢٥ راكب', desc: 'وصّل ٢٥ راكب إجمالي', test: function (s) { return s.paxTotal >= 25; } },
-  { id: 'pax100', name: '١٠٠ راكب', desc: 'وصّل ١٠٠ راكب إجمالي', test: function (s) { return s.paxTotal >= 100; } },
-  { id: 'drop10', name: 'نزّلت ١٠', desc: 'نزّل ١٠ ركاب في رحلة واحدة', test: function (s) { return s.dropped >= 10; } },
-  { id: 'contract1', name: 'أول عقد', desc: 'سلّم أول عقد شحن', test: function (s) { return s.delivered >= 1; } },
-  { id: 'earn1000', name: '١٠٠٠ ج', desc: 'اكسب ١٠٠٠ ج إجمالي', test: function (s) { return s.earned >= 1000; } },
-  { id: 'lap1', name: 'لفّة كاملة', desc: 'خلّص لفّة على الطريق كله', test: function (s) { return s.laps >= 1; } },
-  { id: 'lap5', name: '٥ لفّات', desc: 'خلّص ٥ لفّات', test: function (s) { return s.laps >= 5; } },
-  { id: 'car2', name: 'عربية تانية', desc: 'امتلك عربيتين', test: function (s) { return s.owned >= 2; } },
-  { id: 'staff3', name: 'شركة شغّالة', desc: 'عيّن ٣ موظفين', test: function (s) { return s.employees >= 3; } },
-  { id: 'level5', name: 'مستوى ٥', desc: 'اوصل للمستوى الخامس', test: function (s) { return s.level >= 5; } }
+  { id: 'pax1', name: 'أول راكب', desc: 'ركّب أول راكب في الأتوبيس', target: 1, prog: function (s) { return s.paxTotal; }, test: function (s) { return s.paxTotal >= 1; } },
+  { id: 'pax25', name: '٢٥ راكب', desc: 'وصّل ٢٥ راكب إجمالي', target: 25, prog: function (s) { return s.paxTotal; }, test: function (s) { return s.paxTotal >= 25; } },
+  { id: 'pax100', name: '١٠٠ راكب', desc: 'وصّل ١٠٠ راكب إجمالي', target: 100, prog: function (s) { return s.paxTotal; }, test: function (s) { return s.paxTotal >= 100; } },
+  { id: 'drop10', name: 'نزّلت ١٠', desc: 'نزّل ١٠ ركاب في رحلة واحدة', target: 10, prog: function (s) { return s.dropped; }, test: function (s) { return s.dropped >= 10; } },
+  { id: 'contract1', name: 'أول عقد', desc: 'سلّم أول عقد شحن', target: 1, prog: function (s) { return s.delivered; }, test: function (s) { return s.delivered >= 1; } },
+  { id: 'earn1000', name: '١٠٠٠ ج', desc: 'اكسب ١٠٠٠ ج إجمالي', target: 1000, prog: function (s) { return s.earned; }, test: function (s) { return s.earned >= 1000; } },
+  { id: 'lap1', name: 'لفّة كاملة', desc: 'خلّص لفّة على الطريق كله', target: 1, prog: function (s) { return s.laps; }, test: function (s) { return s.laps >= 1; } },
+  { id: 'lap5', name: '٥ لفّات', desc: 'خلّص ٥ لفّات', target: 5, prog: function (s) { return s.laps; }, test: function (s) { return s.laps >= 5; } },
+  { id: 'car2', name: 'عربية تانية', desc: 'امتلك عربيتين', target: 2, prog: function (s) { return s.owned; }, test: function (s) { return s.owned >= 2; } },
+  { id: 'staff3', name: 'شركة شغّالة', desc: 'عيّن ٣ موظفين', target: 3, prog: function (s) { return s.employees; }, test: function (s) { return s.employees >= 3; } },
+  { id: 'level5', name: 'مستوى ٥', desc: 'اوصل للمستوى الخامس', target: 5, prog: function (s) { return s.level; }, test: function (s) { return s.level >= 5; } }
 ];
 
 export function checkAchievements(st) {
   if (!Array.isArray(sim.ach)) sim.ach = [];
   let changed = false;
+  if (st && typeof st === 'object') {
+    sim.stats = { paxTotal: st.paxTotal | 0, earned: st.earned | 0, dropped: st.dropped | 0, laps: st.laps | 0, employees: st.employees | 0, delivered: st.delivered | 0, owned: st.owned | 0, level: st.level | 0 };
+  }
   for (let i = 0; i < ACH.length; i++) {
     const a = ACH[i];
     if (sim.ach.indexOf(a.id) >= 0) continue;
@@ -460,7 +463,12 @@ export function openAchievements() {
   h += '<div class="cards">';
   ACH.forEach(function (a) {
     const on = got.indexOf(a.id) >= 0;
-    h += '<div class="card' + (on ? ' sel' : '') + '"><b>' + (on ? '🏆 ' : '🔒 ') + a.name + '</b><span>' + a.desc + '</span><i>' + (on ? 'تم' : 'مقفول') + '</i></div>';
+    let ptx = '';
+    if (!on && a.target && a.target > 1 && a.prog && sim.stats) {
+      const cur = Math.max(0, Math.min(a.target, Math.round(a.prog(sim.stats) || 0)));
+      ptx = ' · ' + cur + '/' + a.target;
+    }
+    h += '<div class="card' + (on ? ' sel' : '') + '"><b>' + (on ? '🏆 ' : '🔒 ') + a.name + '</b><span>' + a.desc + ptx + '</span><i>' + (on ? 'تم' : 'مقفول') + '</i></div>';
   });
   h += '</div><button class="btn ghost" id="aBack">رجوع</button>';
   sheet('#achSheet', h);
