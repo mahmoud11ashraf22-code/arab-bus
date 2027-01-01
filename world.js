@@ -286,6 +286,11 @@ export function buildWorld(scene) {
     facadeTexture('#c2775a', '#3a4c57'),
     facadeTexture('#a9c0a2', '#33474f')
   ];
+  // شبابيك مولّعة بالليل — بتظهر بعد ٦:٢٤ م وقبل ٦:١٢ ص
+  world.windows = [];
+  const winGeo = new THREE.PlaneGeometry(1.0, 1.3);
+  const winMatWarm = new THREE.MeshBasicMaterial({ color: '#ffd98a' });
+  const winMatCool = new THREE.MeshBasicMaterial({ color: '#e8f2ff' });
   const signWords = ['بقالة النور', 'كافيه الأهرام', 'صيدلية الشفاء', 'مطعم أبو طارق', 'مخبز التوفيق', 'محل الجوالات', 'حلاق الأسطى', 'سوبر ماركت'];
   let bi = 0;
   for (let z = 52; z > -STREET_LEN + 60; z -= 17) {
@@ -298,6 +303,21 @@ export function buildWorld(scene) {
       b.position.set(x, h / 2, z);
       b.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
       G.add(b);
+      // شبابيك مولّعة على الواجهة اللي على الشارع
+      if (Math.random() < 0.8) {
+        const cols = Math.max(2, Math.floor(w / 2.7));
+        const rows = Math.max(2, Math.floor((h - 5) / 3.4));
+        for (let cxi = 0; cxi < cols; cxi++) {
+          for (let ryi = 0; ryi < rows; ryi++) {
+            if (Math.random() > 0.45) continue;
+            const wm = new THREE.Mesh(winGeo, Math.random() < 0.82 ? winMatWarm : winMatCool);
+            wm.position.set(-w / 2 + 1.5 + cxi * 2.7, -h / 2 + 5.2 + ryi * 3.4, d / 2 + 0.04);
+            wm.visible = false;
+            b.add(wm);
+            world.windows.push(wm);
+          }
+        }
+      }
       if (Math.random() < 0.6) {
         const awnCols = ['#c0392b', '#1f9d8b', '#2b6cb0', '#e0a53f'];
         const awn = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 4.2),
@@ -671,6 +691,13 @@ export function buildWorld(scene) {
     if (sun) sun.intensity = amb;
     if (hemi) hemi.intensity = 0.62 * Math.max(0.25, amb);
   };
+  world.windowNight = null;
+  world.setNightWindows = function (on) {
+    if (world.windowNight === on) return;
+    world.windowNight = on;
+    for (let i = 0; i < world.windows.length; i++) world.windows[i].visible = on;
+  };
+
   world.setFog = function (hex, density) {
     if (density > 0) { scene.fog = new THREE.FogExp2(hex, density); }
     else scene.fog = null;
