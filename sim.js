@@ -26,12 +26,12 @@ export const sim = {
   active: null,
   carried: false,
   company: { name: 'شركة النيل للنقل', rep: 55, employees: [], day: 1 },
-  settings: { quality: 'med', autoQuality: true, rain: true, weatherOverride: '' },
+  settings: { quality: 'med', autoQuality: true, rain: true, weatherOverride: '', density: 'auto' },
   ach: [],
   paid: 0, delivered: 0, lastTick: 0
 };
 
-let SCENE = null, WORLD = null, BUS = null, rain = null, rainGeo = null, clockFn = null, qualityFn = null, ridersFn = null;
+let SCENE = null, WORLD = null, BUS = null, rain = null, rainGeo = null, clockFn = null, qualityFn = null, ridersFn = null, densityFn = null;
 const $ = s => document.querySelector(s);
 
 export function cityOf(id) { return CITIES.find(c => c.id === id) || CITIES[0]; }
@@ -49,6 +49,7 @@ export function loadSim() {
   if (!sim.settings || typeof sim.settings !== 'object') sim.settings = { quality: 'med', autoQuality: true, rain: true };
   if (typeof sim.settings.rain !== 'boolean') sim.settings.rain = true;
   if (typeof sim.settings.weatherOverride !== 'string') sim.settings.weatherOverride = '';
+  if (typeof sim.settings.density !== 'string') sim.settings.density = 'auto';
   if (typeof sim.paid !== 'number') sim.paid = 0;
   if (typeof sim.delivered !== 'number') sim.delivered = 0;
   if (!Array.isArray(sim.ach)) sim.ach = [];
@@ -62,6 +63,7 @@ export function init(scene, world, bus, opts) {
   clockFn = opts && opts.clock;
   qualityFn = opts && opts.quality;
   ridersFn = opts && opts.riders;
+  densityFn = opts && opts.density;
   sim.inited = true;
   buildRain();
   applyWeather(true);
@@ -566,6 +568,12 @@ export function openSettingsPanel() {
   h += '<div class="card' + (wo === 'fog' ? ' sel' : '') + '" data-w="fog"><b>ضباب</b><span>رؤية أقل</span></div>';
   h += '<div class="card' + (wo === 'haze' ? ' sel' : '') + '" data-w="haze"><b>غبار</b><span>جو ترابي</span></div>';
   h += '</div>';
+  const dn = sim.settings.density || 'auto';
+  h += '<div class="st">الزحمة — عدد العربيات في الشارع</div><div class="cards">';
+  h += '<div class="card' + (dn === 'auto' ? ' sel' : '') + '" data-den="auto"><b>تلقائي</b><span>عربيات أكتر كل ما مستواك يعلى</span></div>';
+  h += '<div class="card' + (dn === 'calm' ? ' sel' : '') + '" data-den="calm"><b>هادي</b><span>شارع أسهل — مناسب للتعلم أو جهاز بطيء</span></div>';
+  h += '<div class="card' + (dn === 'busy' ? ' sel' : '') + '" data-den="busy"><b>مزدحم</b><span>عربيات أكتر — تحدّي أكبر وخد بالك من الحوادث</span></div>';
+  h += '</div>';
   h += '<button class="btn ghost" id="stBack">رجوع</button>';
   sheet('#settingsSheet', h);
   document.querySelectorAll('#settingsSheet .card[data-q]').forEach(function (el) {
@@ -573,6 +581,15 @@ export function openSettingsPanel() {
   });
   document.querySelectorAll('#settingsSheet .card[data-w]').forEach(function (el) {
     el.onclick = function () { setWeatherOverride(el.getAttribute('data-w')); openSettingsPanel(); };
+  });
+  document.querySelectorAll('#settingsSheet .card[data-den]').forEach(function (el) {
+    el.onclick = function () {
+      sim.settings.density = el.getAttribute('data-den');
+      saveSim();
+      if (densityFn) densityFn();
+      toastEco('الزحمة: ' + (sim.settings.density === 'calm' ? 'هادي' : sim.settings.density === 'busy' ? 'مزدحم' : 'تلقائي'));
+      openSettingsPanel();
+    };
   });
   const r = document.querySelector('#settingsSheet .card[data-rain]');
   if (r) r.onclick = function () { sim.settings.rain = !sim.settings.rain; saveSim(); applyWeather(true); openSettingsPanel(); };
