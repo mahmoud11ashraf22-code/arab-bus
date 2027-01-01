@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0205';
-import { createBus } from './bus.js?v=20270101-0205';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0205';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0205';
+import { buildWorld } from './world.js?v=20270101-0210';
+import { createBus } from './bus.js?v=20270101-0210';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0210';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0210';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -758,6 +758,15 @@ function paxSeats() {
 let boarding = false;
 function openStation(st, idx) {
   const list = st.pax.filter(function (p) { return p.visible; });
+  // وقفة مضبوطة قدام المحطة = مكافأة صغيرة
+  const stopGap = Math.hypot(bus.pos.x - st.x, bus.pos.z - st.z);
+  if (stopGap < 3.4) {
+    earn(3, 'وقفة مضبوطة — ' + st.name);
+    toast('وقفة مضبوطة! +3 ج');
+    beep(1046, 0.09, 'sine', 0.05); setTimeout(function () { beep(1397, 0.12, 'sine', 0.05); }, 110);
+  } else if (stopGap < 5.5) {
+    toast('وقفة قريبة — تمام');
+  }
   const nStations = (world.stations || []).length || 1;
   const short = st.name.replace('موقف ', '').replace('محطة ', '');
   let dropped = 0;
