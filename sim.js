@@ -40,6 +40,16 @@ export function cityName() { return cityOf(sim.city).name; }
 export function saveSim() { try { localStorage.setItem(KEY, JSON.stringify(sim)); } catch (e) { } }
 export function loadSim() {
   try { const raw = localStorage.getItem(KEY); if (raw) Object.assign(sim, JSON.parse(raw)); } catch (e) { }
+  // حفظ قديم ممكن يكون ناقصه حقول جديدة → نكمّلها بدل ما اللعبة تقع
+  if (!sim.company || typeof sim.company !== 'object') sim.company = { name: 'شركة النيل للنقل', rep: 55, employees: [], day: 1 };
+  if (!Array.isArray(sim.company.employees)) sim.company.employees = [];
+  if (typeof sim.company.rep !== 'number') sim.company.rep = 55;
+  if (typeof sim.company.day !== 'number') sim.company.day = 1;
+  if (!sim.settings || typeof sim.settings !== 'object') sim.settings = { quality: 'med', autoQuality: true, rain: true };
+  if (typeof sim.settings.rain !== 'boolean') sim.settings.rain = true;
+  if (typeof sim.paid !== 'number') sim.paid = 0;
+  if (typeof sim.delivered !== 'number') sim.delivered = 0;
+  if (typeof sim.carried !== 'boolean') sim.carried = false;
   if (!sim.contracts || !sim.contracts.length) genContracts();
   saveSim();
 }
@@ -218,7 +228,7 @@ function checkContract() {
       earn(pay, 'عقد شحن: ' + a.cargo + ' → ' + stName(a.to) + (late ? ' (متأخر)' : ''));
       sim.paid += pay;
       sim.delivered++;
-      sim.company.rep = Math.min(100, sim.company.rep + 2);
+      if (sim.company) sim.company.rep = Math.min(100, sim.company.rep + 2);
       sim.active = null; sim.carried = false;
       genContracts();
       toastEco('سلّمت ' + a.cargo + ' — قبضت ' + pay + ' ج' + (late ? ' (اتأخرت)' : ''));
