@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0445';
-import { createBus } from './bus.js?v=20270101-0445';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0445';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0445';
+import { buildWorld } from './world.js?v=20270101-0455';
+import { createBus } from './bus.js?v=20270101-0455';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0455';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0455';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -95,7 +95,7 @@ function isNight() {
   return h >= 18.4 || h < 6.2;
 }
 
-const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0, riders: [], comfort: 100, laps: 0, trip: { dropped: 0, tips: 0, stops: 0 } };
+const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0, riders: [], comfort: 100, laps: 0, bestLap: 0, trip: { dropped: 0, tips: 0, stops: 0 } };
 const BASE_BRAKE = bus.brakePower;
 let sprayT = 0;
 initSim(scene, world, bus, {
@@ -135,6 +135,8 @@ function loadSave() {
     state.stationIdx = s.stationIdx || 0;
     state.comfort = (typeof s.comfort === 'number') ? Math.max(0, Math.min(100, s.comfort)) : 100;
     state.laps = s.laps | 0;
+    state.bestLap = s.bestLap | 0;
+    lapStartClock = state.clock;
     if (s.trip && typeof s.trip === 'object') {
       state.trip = { dropped: s.trip.dropped | 0, tips: s.trip.tips | 0, stops: s.trip.stops | 0 };
     }
@@ -147,7 +149,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       x: bus.pos.x, z: bus.pos.z, yaw: bus.yaw,
-      pax: state.pax, clock: state.clock, served: state.served, cam: state.cam, stationIdx: state.stationIdx, riders: state.riders, comfort: state.comfort, laps: state.laps, trip: state.trip
+      pax: state.pax, clock: state.clock, served: state.served, cam: state.cam, stationIdx: state.stationIdx, riders: state.riders, comfort: state.comfort, laps: state.laps, bestLap: state.bestLap, trip: state.trip
     }));
   } catch (e) { }
 }
@@ -572,7 +574,7 @@ function updateComfort(dt) {
   comfortDirty = true;
 }
 let riderSayCd = 0;
-let lastLoop = 0, lapStartDropped = 0;
+let lastLoop = 0, lapStartDropped = 0, lapStartClock = 0;
 const RIDER_NAMES = ['أحمد', 'منى', 'سيد', 'هدى', 'كريم', 'نور', 'عبد الله', 'ياسمين'];
 function riderSay(line) {
   if (!state.pax) return;
@@ -861,7 +863,7 @@ function openStation(st, idx) {
   html += '<div class="st">إجمالي الأجرة: ' + total + ' ج · سعة العربية ' + cap + ' مكان · فاضي ' + room + '</div>';
   const tp = state.trip;
   if (tp && (tp.dropped || tp.stops)) {
-    html += '<div class="st">الرحلة: نزّلت ' + tp.dropped + ' راكب · إكراميات ' + tp.tips + ' ج · ' + tp.stops + ' وقفة · رضا ' + Math.round(state.comfort) + '%' + (state.laps ? ' · لفّات ' + state.laps : '') + '</div>';
+    html += '<div class="st">الرحلة: نزّلت ' + tp.dropped + ' راكب · إكراميات ' + tp.tips + ' ج · ' + tp.stops + ' وقفة · رضا ' + Math.round(state.comfort) + '%' + (state.laps ? ' · لفّات ' + state.laps : '') + (state.bestLap ? ' · أفضل لفّة ' + state.bestLap + 'د' : '') + '</div>';
   }
   if (room <= 0) {
     html += '<button class="btn" id="btnBoard" disabled style="opacity:.55">الأتوبيس مليان — نزّل حد الأول</button>';
@@ -1064,8 +1066,17 @@ function animate(ts) {
       lapStartDropped = state.trip.dropped;
       state.laps = (state.laps || 0) + 1;
       const lapBonus = 5 + lapDropped * 2;
+      let lapMin = Math.round(state.clock - lapStartClock);
+      if (lapMin < 0) lapMin += 1440;
+      if (lapMin <= 0) lapMin = 1;
+      lapStartClock = state.clock;
+      let bestTxt = '';
+      if (!state.bestLap || lapMin < state.bestLap) {
+        state.bestLap = lapMin;
+        bestTxt = ' · أسرع لفّة! ⏱';
+      }
       earn(lapBonus, 'مكافأة لفّة كاملة (' + lapDropped + ' راكب)');
-      toast('🔁 خلصت لفّة كاملة! نزّلت ' + lapDropped + ' راكب — مكافأة ' + lapBonus + ' ج');
+      toast('🔁 خلصت لفّة في ' + lapMin + ' دقيقة! نزّلت ' + lapDropped + ' راكب — مكافأة ' + lapBonus + ' ج' + bestTxt);
       beep(880, 0.12, 'sine', 0.05);
       setTimeout(function () { beep(1174, 0.12, 'sine', 0.05); }, 130);
       setTimeout(function () { beep(1568, 0.18, 'sine', 0.05); }, 260);
