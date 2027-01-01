@@ -175,6 +175,38 @@ function makeCar(color) {
   return g;
 }
 
+function makeTukTuk(color) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.0, 2.2), new THREE.MeshLambertMaterial({ color: color }));
+  body.position.y = 0.85; g.add(body);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.12, 1.7), new THREE.MeshLambertMaterial({ color: '#1f1f24' }));
+  roof.position.set(0, 1.56, 0.12); g.add(roof);
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.86, 1.5), new THREE.MeshLambertMaterial({ color: '#2b3a44', transparent: true, opacity: 0.4 }));
+  canopy.position.set(0, 1.16, 0.18); g.add(canopy);
+  const wm = new THREE.MeshLambertMaterial({ color: '#15181c' });
+  [[-0.6, 0.78], [0.6, 0.78], [0, -0.82]].forEach(function (p) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 10), wm);
+    w.rotation.z = Math.PI / 2; w.position.set(p[0], 0.3, p[1]); g.add(w);
+  });
+  return g;
+}
+
+function makeMicrobus(color) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.5, 4.6), new THREE.MeshLambertMaterial({ color: color }));
+  body.position.y = 1.05; g.add(body);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.18, 4.62), new THREE.MeshLambertMaterial({ color: '#2f6f9d' }));
+  stripe.position.y = 1.18; g.add(stripe);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.5, 3.6), new THREE.MeshLambertMaterial({ color: '#22303a' }));
+  win.position.y = 1.52; g.add(win);
+  const wm = new THREE.MeshLambertMaterial({ color: '#15181c' });
+  [[-0.85, 1.45], [0.85, 1.45], [-0.85, -1.45], [0.85, -1.45]].forEach(function (p) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10), wm);
+    w.rotation.z = Math.PI / 2; w.position.set(p[0], 0.34, p[1]); g.add(w);
+  });
+  return g;
+}
+
 function makePassenger(color) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.7, 4, 8), new THREE.MeshLambertMaterial({ color: color }));
@@ -624,14 +656,26 @@ export function buildWorld(scene) {
   world.traffic = [];
   const tCols = ['#e0533f', '#3f6de0', '#f2c14e', '#2f9d6b', '#c9d2d6', '#8e44ad', '#d9a05b'];
   const LANES = [1.7, 5.4];
+  const tuktukCols = ['#f2b705', '#2f9d6b', '#e0533f'];
+  const microCols = ['#f4f6f7', '#dfe4e6', '#f4f6f7'];
   for (let i = 0; i < 12; i++) {
     const dir = i % 2 === 0 ? -1 : 1;            // -1 = نفس اتجاه اللاعب (ناحية -z)
     const lane = LANES[i % 2] * (dir < 0 ? 1 : -1);
-    const car = makeCar(tCols[i % tCols.length]);
+    let car, spd;
+    if (i % 4 === 3) {                            // توك توك
+      car = makeTukTuk(tuktukCols[(i / 4 | 0) % tuktukCols.length]);
+      spd = 7.5 + (i % 3) * 1.2;
+    } else if (i % 4 === 1) {                     // ميكروباص
+      car = makeMicrobus(microCols[(i / 4 | 0) % microCols.length]);
+      spd = 14 + (i % 3) * 1.4;
+    } else {
+      car = makeCar(tCols[i % tCols.length]);
+      spd = 12 + (i % 4) * 2.6;
+    }
     car.position.set(lane, 0, -10 - i * 48 + (dir > 0 ? 24 : 0));
     car.rotation.y = dir < 0 ? 0 : Math.PI;
     G.add(car);
-    world.traffic.push({ mesh: car, dir: dir, speed: 12 + (i % 4) * 2.6, lane: lane });
+    world.traffic.push({ mesh: car, dir: dir, speed: spd, baseSpeed: spd, lane: lane, kind: i % 4 === 3 ? 'tuktuk' : (i % 4 === 1 ? 'micro' : 'car') });
   }
   const Z_TOP = 55, Z_BOT = -560;
   world.updateTraffic = function (dt, busPos, busSpeed) {
@@ -672,7 +716,7 @@ export function buildWorld(scene) {
     const sp = 1 + Math.min(0.35, (lv - 1) * 0.045);
     for (let i = 0; i < world.traffic.length; i++) {
       const t = world.traffic[i];
-      t.base = (12 + (i % 4) * 2.6) * sp;
+      t.base = (t.baseSpeed || 12) * sp;
       t.speed = t.base;
     }
     world.setTrafficLimit(world.trafficCap || 12);
