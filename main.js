@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0645';
-import { createBus } from './bus.js?v=20270101-0645';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0645';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0645';
+import { buildWorld } from './world.js?v=20270101-0700';
+import { createBus } from './bus.js?v=20270101-0700';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0700';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0700';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -98,8 +98,17 @@ function isNight() {
 const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0, riders: [], comfort: 100, laps: 0, bestLap: 0, trip: { dropped: 0, tips: 0, stops: 0 } };
 const BASE_BRAKE = bus.brakePower;
 let sprayT = 0;
+function applyDensity() {
+  const d = (sim.settings && sim.settings.density) || 'auto';
+  const base = configuredTraffic || 10;
+  const cap = d === 'calm' ? Math.min(base, 4) : d === 'busy' ? Math.min(12, base + 3) : base;
+  world.trafficCap = cap;
+  if (world.setTrafficLimit) world.setTrafficLimit(cap);
+}
+
 initSim(scene, world, bus, {
   clock: function () { return state.clock; },
+  density: applyDensity,
   riders: function () {
     const list = world.stations || [];
     const fwd = bus.forward();
@@ -136,6 +145,7 @@ initSim(scene, world, bus, {
     camera.updateProjectionMatrix();
     world.trafficCap = configuredTraffic;
     if (world.setTrafficLimit) world.setTrafficLimit(configuredTraffic);
+    applyDensity();
   }
 });
 applyWeather(true);
@@ -521,6 +531,7 @@ function updateHud() {
     const up = lvlNow > lastLevel;
     lastLevel = lvlNow;
     if (world.setDifficulty) world.setDifficulty(lvlNow);
+    applyDensity();
     if (up) {
       const bonus = 40 + lvlNow * 20;
       earn(bonus, 'مكافأة مستوى ' + lvlNow);
@@ -1251,6 +1262,7 @@ window.addEventListener('pagehide', save);
 
 loadSave();
 if (world.setDifficulty) world.setDifficulty(levelOf());
+applyDensity();
 let lastLevel = levelOf();
 updateHud();
 updateMinimap();
