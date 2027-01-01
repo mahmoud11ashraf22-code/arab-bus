@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0945';
-import { createBus } from './bus.js?v=20270101-0945';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0945';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0945';
+import { buildWorld } from './world.js?v=20270101-1000';
+import { createBus } from './bus.js?v=20270101-1000';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-1000';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-1000';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -1335,6 +1335,8 @@ document.addEventListener('visibilitychange', function () {
   }
 });
 window.addEventListener('pagehide', save);
+// حفظ تلقائي كل ٣٠ ثانية — عشان أي كراش أو قفل مفاجئ مايضيّعش التقدم
+setInterval(function () { if (!document.hidden) save(); }, 30000);
 
 loadSave();
 dayEarnedBase = eco.earned || 0;
