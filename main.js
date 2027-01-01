@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0200';
-import { createBus } from './bus.js?v=20270101-0200';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0200';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0200';
+import { buildWorld } from './world.js?v=20270101-0205';
+import { createBus } from './bus.js?v=20270101-0205';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0205';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0205';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -399,14 +399,14 @@ function updateHud() {
   if (rw) {
     const fwd2 = bus.forward();
     const kmh2 = Math.abs(bus.speedKmh());
-    let kind = '', bestD = 0, rmsg = '', lstate = '';
+    let kind = '', bestD = 0, rmsg = '', lstate = '', lrem = 0;
     (world.checkpoints || []).forEach(function (c) {
       const d = (c.z - bus.pos.z) * fwd2.z;
       if (d > 1 && d < 20 && (!bestD || d < bestD)) { bestD = d; kind = 'police'; }
     });
     if (!kind) (world.trafficLights || []).forEach(function (L) {
       const d = (L.z - bus.pos.z) * fwd2.z;
-      if (L.state !== 'green' && d > 1 && d < 18 && (!bestD || d < bestD)) { bestD = d; kind = 'light'; lstate = L.state; }
+      if (L.state !== 'green' && d > 1 && d < 18 && (!bestD || d < bestD)) { bestD = d; kind = 'light'; lstate = L.state; lrem = L.remain || 0; }
     });
     if (!kind) (world.accidents || []).forEach(function (a) {
       const d = (a.z - bus.pos.z) * fwd2.z;
@@ -417,7 +417,7 @@ function updateHud() {
       if (d > 2 && d < 18 && (!bestD || d < bestD)) { bestD = d; kind = 'puddle'; }
     });
     if (kind === 'police') rmsg = 'لجنة مرور بعد ' + Math.round(bestD) + 'م' + (kmh2 > 35 ? ' · هدّي!' : '');
-    else if (kind === 'light') rmsg = (lstate === 'red' ? 'إشارة حمرا بعد ' : 'إشارة صفرا بعد ') + Math.round(bestD) + 'م · قف';
+    else if (kind === 'light') rmsg = (lstate === 'red' ? 'إشارة حمرا بعد ' : 'إشارة صفرا بعد ') + Math.round(bestD) + 'م · ' + (lrem < 1.5 ? 'استعد' : Math.ceil(lrem) + 'ث');
     else if (kind === 'accident') rmsg = 'حادثة قدامك بعد ' + Math.round(bestD) + 'م — خد بالك';
     else if (kind === 'puddle') rmsg = 'ميه على الطريق بعد ' + Math.round(bestD) + 'م';
     rw.className = 'roadwarn' + (kind ? ' on ' + kind : '') + (kind === 'police' && kmh2 > 35 ? ' fast' : '');
