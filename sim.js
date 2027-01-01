@@ -147,6 +147,7 @@ export function update(dt, gameMinutes) {
   applyWeather(false);
   checkContract();
   contractTick();
+  weatherDrift();
 
   // شغل الشركة: كل ٣٠ دقيقة لعب
   if (gameMinutes - sim.lastTick >= 30) {
@@ -253,6 +254,28 @@ function checkContract() {
       toastEco('سلّمت ' + a.cargo + ' — قبضت ' + pay + ' ج' + (late ? ' (اتأخرت)' : ''));
     }
   }
+}
+
+/* ===== تغيّر الطقس مع الوقت ===== */
+let wDriftAt = 0;
+function weatherDrift() {
+  if (!clockFn) return;
+  const now = clockFn();
+  if (!wDriftAt) { wDriftAt = now; return; }
+  if (now - wDriftAt < 180) return;              // كل ٣ ساعات لعب
+  wDriftAt = now;
+  if (sim.settings && sim.settings.weatherOverride) return;   // اللاعب مختار الطقس بنفسه
+  const city = cityOf(sim.city);
+  const base = sim.weather || 'clear';
+  if (Math.random() > 0.45) return;
+  const pool = ['clear', 'clear', city.weather, city.weather, 'fog', 'haze', 'rain'];
+  let pick = pool[Math.floor(Math.random() * pool.length)];
+  if (pick === base) pick = base === 'clear' ? 'rain' : 'clear';
+  sim.weather = pick;
+  saveSim();
+  applyWeather(true);
+  const nm = pick === 'rain' ? 'الدنيا بتغمّد — مطر' : pick === 'fog' ? 'شبورة على الطريق' : pick === 'haze' ? 'الجو بقى ترابي' : 'الدنيا صفت';
+  toastEco('🌦 ' + nm);
 }
 
 /* ===== تنبيهات ميعاد العقد ===== */
