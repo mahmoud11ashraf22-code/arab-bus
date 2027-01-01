@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-1600';
-import { createBus } from './bus.js?v=20270101-1600';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-1600';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-1600';
+import { buildWorld } from './world.js?v=20270101-1800';
+import { createBus } from './bus.js?v=20270101-1800';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-1800';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-1800';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -937,7 +937,7 @@ let capTrimmedFor = '';
 function enforceCapacity() {
   const cap = currentVehicle().cap;
   if (!state.riders || !state.riders.length) return;
-  if (paxSeats() <= cap) return;
+  if (paxSeats() <= cap) { capTrimmedFor = ''; return; }
   if (capTrimmedFor === eco.veh) return;
   capTrimmedFor = eco.veh;
   const keep = [];
