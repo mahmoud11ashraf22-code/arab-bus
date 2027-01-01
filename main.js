@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0225';
-import { createBus } from './bus.js?v=20270101-0225';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0225';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0225';
+import { buildWorld } from './world.js?v=20270101-0235';
+import { createBus } from './bus.js?v=20270101-0235';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0235';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0235';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -958,6 +958,7 @@ function animate(ts) {
     const boosting = performance.now() < boostUntil;
     bus.maxSpeed = boosting ? 31.5 : 27;
     headlights.visible = isNight();
+    if (world.setNightWindows) world.setNightWindows(headlights.visible);
     // الأرض مبلولة في المطر: فرملة أطول وتماسك أقل
     const wet = sim.weather === 'rain';
     bus.brakePower = BASE_BRAKE * (wet ? 0.74 : 1);
