@@ -146,6 +146,7 @@ export function update(dt, gameMinutes) {
   }
   applyWeather(false);
   checkContract();
+  contractTick();
 
   // شغل الشركة: كل ٣٠ دقيقة لعب
   if (gameMinutes - sim.lastTick >= 30) {
@@ -251,6 +252,24 @@ function checkContract() {
       genContracts();
       toastEco('سلّمت ' + a.cargo + ' — قبضت ' + pay + ' ج' + (late ? ' (اتأخرت)' : ''));
     }
+  }
+}
+
+/* ===== تنبيهات ميعاد العقد ===== */
+let cwKey = '', cwMin = false, cwLate = false;
+function contractTick() {
+  const a = sim.active;
+  if (!a || !a.deadline || !clockFn) { cwKey = ''; cwMin = false; cwLate = false; return; }
+  const key = a.id || 'c';
+  if (key !== cwKey) { cwKey = key; cwMin = false; cwLate = false; }
+  const left = a.deadline - clockFn();
+  if (!cwMin && left > 0 && left <= 1) {
+    cwMin = true;
+    toastEco('⏱ باقي دقيقة على ميعاد العقد — ' + (a.carried ? 'سلّم في ' + stName(a.to) : 'استلم من ' + stName(a.from)));
+  }
+  if (!cwLate && left <= 0) {
+    cwLate = true;
+    toastEco('⚠ اتأخرت على العقد — الأجرة هتنقص ٤٠٪ لو سلّمت بعد كده');
   }
 }
 
