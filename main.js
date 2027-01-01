@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0245';
-import { createBus } from './bus.js?v=20270101-0245';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0245';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0245';
+import { buildWorld } from './world.js?v=20270101-0255';
+import { createBus } from './bus.js?v=20270101-0255';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0255';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0255';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -95,7 +95,7 @@ function isNight() {
   return h >= 18.4 || h < 6.2;
 }
 
-const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0, riders: [], comfort: 100 };
+const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0, riders: [], comfort: 100, trip: { dropped: 0, tips: 0, stops: 0 } };
 const BASE_BRAKE = bus.brakePower;
 let sprayT = 0;
 initSim(scene, world, bus, {
@@ -134,6 +134,9 @@ function loadSave() {
     state.cam = s.cam || 0;
     state.stationIdx = s.stationIdx || 0;
     state.comfort = (typeof s.comfort === 'number') ? Math.max(0, Math.min(100, s.comfort)) : 100;
+    if (s.trip && typeof s.trip === 'object') {
+      state.trip = { dropped: s.trip.dropped | 0, tips: s.trip.tips | 0, stops: s.trip.stops | 0 };
+    }
     bus.sync();
     if (state.served) world.passengers.forEach(function (p) { p.visible = false; });
   } catch (e) { }
@@ -143,7 +146,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       x: bus.pos.x, z: bus.pos.z, yaw: bus.yaw,
-      pax: state.pax, clock: state.clock, served: state.served, cam: state.cam, stationIdx: state.stationIdx, riders: state.riders, comfort: state.comfort
+      pax: state.pax, clock: state.clock, served: state.served, cam: state.cam, stationIdx: state.stationIdx, riders: state.riders, comfort: state.comfort, trip: state.trip
     }));
   } catch (e) { }
 }
@@ -784,6 +787,13 @@ function openStation(st, idx) {
       const tip = Math.max(1, Math.round(tipUnits * 3 * cmf));
       earn(tip, 'إكرامية نزول ' + dropped + ' راكب في ' + st.name + (cmf > 1.05 ? ' · ركاب مبسوطين' : cmf < 0.8 ? ' · ركاب متضايقين' : ''));
       addXp(dropped * 3); goalAdd(dropped);
+      state.trip.dropped += dropped;
+      state.trip.tips += tip;
+      state.trip.stops += 1;
+      if (state.trip.dropped >= 10 && state.trip.dropped - dropped < Math.floor(state.trip.dropped / 10) * 10) {
+        toast('🎉 ' + state.trip.dropped + ' راكب نزّلته في الرحلة');
+        beep(1318, 0.1, 'sine', 0.05); setTimeout(function () { beep(1760, 0.14, 'sine', 0.05); }, 120);
+      }
       toast('نزّل ' + dropped + ' راكب — ' + tip + ' ج' + (cmf < 0.8 ? ' (الركاب متضايقين)' : cmf > 1.15 ? ' (إكرامية حلوة!)' : ''));
       save();
     }
@@ -804,6 +814,10 @@ function openStation(st, idx) {
       '</b><span>رايح ' + u.dest + ' · ' + Math.round(u.fare * mult) + ' ج' + extra + seatTxt + '</span></div></div>';
   });
   html += '<div class="st">إجمالي الأجرة: ' + total + ' ج · سعة العربية ' + cap + ' مكان · فاضي ' + room + '</div>';
+  const tp = state.trip;
+  if (tp && (tp.dropped || tp.stops)) {
+    html += '<div class="st">الرحلة: نزّلت ' + tp.dropped + ' راكب · إكراميات ' + tp.tips + ' ج · ' + tp.stops + ' وقفة · رضا ' + Math.round(state.comfort) + '%</div>';
+  }
   html += '<button class="btn" id="btnBoard">افتح الأبواب واركّب الركاب</button>';
   html += '<button class="btn ghost" id="btnSkip">كمّل من غير ما تركب حد</button>';
   $('#stationInner').innerHTML = html;
