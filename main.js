@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0340';
-import { createBus } from './bus.js?v=20270101-0340';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0340';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0340';
+import { buildWorld } from './world.js?v=20270101-0355';
+import { createBus } from './bus.js?v=20270101-0355';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0355';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0355';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -982,6 +982,7 @@ function composeInput() {
   input.brake = brake;
 }
 
+let wxT = 0;
 let emptyWarned = false, wasSheetOpen = false, crashWarn = false, crashCooldown = 0;
 let last = 0, frames = 0, fpsAcc = 0, saveTimer = 0;
 let pageVisible = !document.hidden;
@@ -1062,6 +1063,8 @@ function animate(ts) {
         if (world.splash) world.splash(bus.pos.x - fwS.x * 3.2, bus.pos.z - fwS.z * 3.2, 14);
       }
     }
+    wxT += dt;
+    if (wxT > 1.5) { wxT = 0; applyWeather(); }
     if (world.updateLights) world.updateLights(dt);
     if (world.updateCheckpoints) world.updateCheckpoints(dt);
     if (world.updateWalkers) world.updateWalkers(dt);
