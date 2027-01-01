@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0815';
-import { createBus } from './bus.js?v=20270101-0815';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0815';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0815';
+import { buildWorld } from './world.js?v=20270101-0830';
+import { createBus } from './bus.js?v=20270101-0830';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0830';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0830';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -448,6 +448,7 @@ function clockText() {
   return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
 }
 let lastSpdPct = -1;
+let lowFuelWarned = false, dmgWarned = false;
 function updateHud() {
   const kmh = Math.round(bus.speedKmh());
   hSpeed.textContent = kmh;
@@ -465,6 +466,18 @@ function updateHud() {
   }
   const fc = $('#fuelChip');
   if (fc) fc.classList.toggle('low', eco.fuel / Math.max(1, currentVehicle().tank) < 0.2);
+  // تنبيهات البنزين والتصليح — مرة واحدة لكل مرة توصل للحد
+  const tank = Math.max(1, currentVehicle().tank);
+  const fuelPct = eco.fuel / tank;
+  let dmgJustFired = false;
+  if (!dmgWarned && eco.dmg > 70) { dmgWarned = true; dmgJustFired = true; toast('🔧 العربية تعبانة — صلّحها من الجراج قبل ما تبوظ'); }
+  if (eco.dmg < 55) dmgWarned = false;
+  if (!lowFuelWarned && fuelPct > 0 && fuelPct < 0.15) {
+    lowFuelWarned = true;
+    if (dmgJustFired) setTimeout(function () { toast('⛽ البنزين قرب يخلص — عبي من الجراج'); }, 2900);
+    else toast('⛽ البنزين قرب يخلص — عبي من الجراج');
+  }
+  if (fuelPct > 0.3) lowFuelWarned = false;
   const cf = $('#comfortFill'), ch = $('#hComfort');
   if (cf) cf.style.width = Math.round(state.comfort) + '%';
   if (ch) {
