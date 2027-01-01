@@ -26,7 +26,7 @@ export const sim = {
   active: null,
   carried: false,
   company: { name: 'شركة النيل للنقل', rep: 55, employees: [], day: 1 },
-  settings: { quality: 'med', autoQuality: true, rain: true },
+  settings: { quality: 'med', autoQuality: true, rain: true, weatherOverride: '' },
   paid: 0, delivered: 0, lastTick: 0
 };
 
@@ -47,6 +47,7 @@ export function loadSim() {
   if (typeof sim.company.day !== 'number') sim.company.day = 1;
   if (!sim.settings || typeof sim.settings !== 'object') sim.settings = { quality: 'med', autoQuality: true, rain: true };
   if (typeof sim.settings.rain !== 'boolean') sim.settings.rain = true;
+  if (typeof sim.settings.weatherOverride !== 'string') sim.settings.weatherOverride = '';
   if (typeof sim.paid !== 'number') sim.paid = 0;
   if (typeof sim.delivered !== 'number') sim.delivered = 0;
   if (typeof sim.carried !== 'boolean') sim.carried = false;
@@ -91,7 +92,8 @@ export function applyWeather(force) {
   if (h >= 19 || h < 5) phase = 'night';
   else if (h >= 17) phase = 'dusk';
   else if (h < 7) phase = 'dawn';
-  if (!force && phase === lastPhase && sim.weather !== 'rain') return;
+  const wNow = weatherNow();
+  if (!force && phase === lastPhase && wNow !== 'rain') return;
   lastPhase = phase;
 
   WORLD.setTint(c.tint, c.strength);
@@ -100,16 +102,23 @@ export function applyWeather(force) {
   else if (phase === 'dusk') { skyHex = '#e8b48a'; sunI = 0.6; fogD = 0.003; fogHex = '#e8b48a'; }
   else if (phase === 'dawn') { skyHex = '#c9b6d6'; sunI = 0.55; fogD = 0.003; fogHex = '#c9b6d6'; }
 
-  if (sim.weather === 'rain') { fogD = Math.max(fogD, 0.008); fogHex = phase === 'night' ? '#1b2b34' : '#9fb4bd'; sunI *= 0.65; }
-  if (sim.weather === 'fog') { fogD = 0.022; fogHex = phase === 'night' ? '#2a3a44' : '#cfd8dc'; sunI *= 0.8; }
-  if (sim.weather === 'haze') { fogD = 0.012; fogHex = '#e6d9bd'; sunI *= 0.9; }
+  if (wNow === 'rain') { fogD = Math.max(fogD, 0.008); fogHex = phase === 'night' ? '#1b2b34' : '#9fb4bd'; sunI *= 0.65; }
+  if (wNow === 'fog') { fogD = 0.022; fogHex = phase === 'night' ? '#2a3a44' : '#cfd8dc'; sunI *= 0.8; }
+  if (wNow === 'haze') { fogD = 0.012; fogHex = '#e6d9bd'; sunI *= 0.9; }
 
   WORLD.setSkyTint(skyHex, sunI);
   WORLD.setFog(fogHex, fogD);
-  if (rain) rain.visible = sim.weather === 'rain' && sim.settings.rain;
+  if (rain) rain.visible = wNow === 'rain' && sim.settings.rain;
 }
 
+export function weatherNow() { return (sim.settings && sim.settings.weatherOverride) || sim.weather; }
 export function setWeather(w) { sim.weather = w; saveSim(); applyWeather(true); }
+export function setWeatherOverride(w) {
+  sim.settings.weatherOverride = w || '';
+  saveSim();
+  lastPhase = '';
+  applyWeather(true);
+}
 
 export function update(dt, gameMinutes) {
   sim.frames = (sim.frames || 0) + 1;
@@ -441,10 +450,21 @@ export function openSettingsPanel() {
   h += '<div class="card' + (!sim.settings.autoQuality && q === 'high' ? ' sel' : '') + '" data-q="high"><b>عالية</b><span>أحلى شكل</span></div>';
   h += '<div class="card' + (sim.settings.rain ? ' sel' : '') + '" data-rain="1"><b>المطر</b><span>' + (sim.settings.rain ? 'شغّال' : 'مقفول') + '</span></div>';
   h += '</div>';
+  const wo = sim.settings.weatherOverride || '';
+  h += '<div class="st">الطقس — بيأثر على الفرملة والرؤية</div><div class="cards">';
+  h += '<div class="card' + (!wo ? ' sel' : '') + '" data-w=""><b>تلقائي</b><span>حسب المدينة</span></div>';
+  h += '<div class="card' + (wo === 'clear' ? ' sel' : '') + '" data-w="clear"><b>صافي</b><span>أسرع وأوضح</span></div>';
+  h += '<div class="card' + (wo === 'rain' ? ' sel' : '') + '" data-w="rain"><b>مطر</b><span>فرملة أضعف</span></div>';
+  h += '<div class="card' + (wo === 'fog' ? ' sel' : '') + '" data-w="fog"><b>ضباب</b><span>رؤية أقل</span></div>';
+  h += '<div class="card' + (wo === 'haze' ? ' sel' : '') + '" data-w="haze"><b>غبار</b><span>جو ترابي</span></div>';
+  h += '</div>';
   h += '<button class="btn ghost" id="stBack">رجوع</button>';
   sheet('#settingsSheet', h);
   document.querySelectorAll('#settingsSheet .card[data-q]').forEach(function (el) {
     el.onclick = function () { setQuality(el.getAttribute('data-q')); openSettingsPanel(); };
+  });
+  document.querySelectorAll('#settingsSheet .card[data-w]').forEach(function (el) {
+    el.onclick = function () { setWeatherOverride(el.getAttribute('data-w')); openSettingsPanel(); };
   });
   const r = document.querySelector('#settingsSheet .card[data-rain]');
   if (r) r.onclick = function () { sim.settings.rain = !sim.settings.rain; saveSim(); applyWeather(true); openSettingsPanel(); };
