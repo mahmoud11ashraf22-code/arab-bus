@@ -1,6 +1,6 @@
 // sim.js — مدن، طقس، عقود شحن، شركة وموظفين، إعدادات (المرحلة التانية/التالتة)
 import * as THREE from 'three';
-import { eco, spend, earn, saveEco, toastEco, openGarage, openShowroom, openLedger, currentVehicle, levelOf, xpToNext, goalReset } from './eco.js?v=20270101-1015';
+import { eco, spend, earn, saveEco, toastEco, openGarage, openShowroom, openLedger, currentVehicle, levelOf, xpToNext, goalReset } from './eco.js?v=20270101-1030';
 
 const KEY = 'arab-bus-sim-v1';
 
@@ -635,6 +635,13 @@ export function openSettingsPanel() {
   h += '<div class="card' + (sim.settings.sound ? ' sel' : '') + '" data-snd="1"><b>الصوت</b><span>' + (sim.settings.sound ? 'شغّال' : 'مقفول') + '</span></div>';
   h += '<div class="card' + (sim.settings.haptic ? ' sel' : '') + '" data-hap="1"><b>الاهتزاز</b><span>' + (sim.settings.haptic ? 'شغّال' : 'مقفول') + '</span></div>';
   h += '</div>';
+  let ver = '';
+  try {
+    const scr = document.querySelector('script[src*="main.js"]');
+    const src = scr ? scr.getAttribute('src') : '';
+    ver = src && src.indexOf('?v=') >= 0 ? src.split('?v=')[1] : '';
+  } catch (e) { ver = ''; }
+  if (ver) h += '<div class="st">الإصدار ' + ver + '</div>';
   h += '<button class="btn ghost" id="stBack">رجوع</button>';
   sheet('#settingsSheet', h);
   document.querySelectorAll('#settingsSheet .card[data-q]').forEach(function (el) {
