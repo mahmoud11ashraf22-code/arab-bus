@@ -335,6 +335,7 @@ function sheet(id, html) {
 export function closeSheets() { document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on')); }
 
 export function openMenu() {
+  closeSheets();
   let h = '<h2>' + I.menu + ' القائمة</h2><div class="st">' + cityName() + ' · ' + eco.money.toFixed(0) + ' ج</div>';
   h += '<div class="grid2">';
   h += '<button class="tile" id="mContracts">' + I.box + '<span>عقود الشحن</span></button>';
@@ -343,6 +344,7 @@ export function openMenu() {
   h += '<button class="tile" id="mGarage">' + I.gear + '<span>الجراج</span></button>';
   h += '<button class="tile" id="mShow">' + I.store + '<span>المعرض</span></button>';
   h += '<button class="tile" id="mLedger">' + I.book + '<span>الحسابات</span></button>';
+  h += '<button class="tile" id="mHelp">' + I.book + '<span>طريقة اللعب</span></button>';
   h += '<button class="tile" id="mSettings">' + I.gear + '<span>الإعدادات</span></button>';
   h += '</div>';
   h += '<button class="btn ghost" id="mClose">قفل</button>';
@@ -353,8 +355,39 @@ export function openMenu() {
   $('#mGarage').onclick = function () { closeSheets(); openGarage(); };
   $('#mShow').onclick = function () { closeSheets(); openShowroom(); };
   $('#mLedger').onclick = function () { closeSheets(); openLedger(); };
+  $('#mHelp').onclick = openHelp;
   $('#mSettings').onclick = openSettingsPanel;
   $('#mClose').onclick = closeSheets;
+}
+
+export function openHelp() {
+  let h = '<h2>' + I.book + ' طريقة اللعب</h2><div class="st">كل اللي محتاجه عشان تبدأ وتسوق صح</div>';
+  h += '<h3 class="sec">السواقة</h3><div class="cards">';
+  h += '<div class="card"><b>العجلة</b><span>لف العجلة بإيدك يمين وشمال — على الكيبورد الأسهم أو A و D</span></div>';
+  h += '<div class="card"><b>البنزين والفرامل</b><span>زر «بزين» تحت يمين و«فرامل» تحت شمال — الكيبورد W و S</span></div>';
+  h += '<div class="card"><b>البين (توربو)</b><span>دفعة سرعة قصيرة — زر التوربو أو Shift</span></div>';
+  h += '<div class="card"><b>الكلاكس</b><span>زر الكلاكس أو حرف H — بس متكترش، الركاب بيتضايقوا</span></div>';
+  h += '<div class="card"><b>الكاميرا</b><span>تبدّل بين الكاميرا الخلفية وكاميرا السواق — زر الكاميرا أو C</span></div>';
+  h += '</div>';
+  h += '<h3 class="sec">الركاب والمحطات</h3><div class="cards">';
+  h += '<div class="card"><b>المحطة</b><span>عمود أخضر على الرصيف — قف جنبه تنزّل راكب وتاخد أجرة وإكرامية</span></div>';
+  h += '<div class="card"><b>وقفة مضبوطة</b><span>قف بالعربية جوه الدايرة الهامة عشان الإكرامية تبقى أكبر</span></div>';
+  h += '<div class="card"><b>لو فاتت المحطة</b><span>الراكب بيتضايق ورضا الركاب يقل — راقب عداد الرضا فوق</span></div>';
+  h += '<div class="card"><b>عربيات الطريق</b><span>خد بالك من الإشارات والمطبات وأعمال الطريق والحوادث — كل واحدة ليها تصرف صح</span></div>';
+  h += '</div>';
+  h += '<h3 class="sec">الشغل والفلوس</h3><div class="cards">';
+  h += '<div class="card"><b>عقود الشحن</b><span>من القائمة — استلم الحمولة وودّيها المحطة التانية قبل الميعاد</span></div>';
+  h += '<div class="card"><b>الجراج والمعرض</b><span>بنزين وتصليح وعربيات أحسن</span></div>';
+  h += '<div class="card"><b>الشركة</b><span>عيّن موظفين يكسبوا لك وانت واقف</span></div>';
+  h += '<div class="card"><b>الحسابات</b><span>كل قرش داخل وخارج — عشان تعرف بتكسب ولا بتخسر</span></div>';
+  h += '</div>';
+  h += '<h3 class="sec">الطقس والجودة</h3><div class="cards">';
+  h += '<div class="card"><b>الطقس</b><span>من الإعدادات: مطر بيلغبط الفرملة، ضباب بيقلل الرؤية، غبار جو ترابي — أو سيبه تلقائي حسب المدينة</span></div>';
+  h += '<div class="card"><b>الجودة</b><span>لو اللعبة بتتقل على جهازك نزّلها منخفضة — أسرع بكتير</span></div>';
+  h += '</div>';
+  h += '<button class="btn ghost" id="hBack">رجوع</button>';
+  sheet('#helpSheet', h);
+  $('#hBack').onclick = openMenu;
 }
 
 export function openContracts() {
