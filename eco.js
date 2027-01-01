@@ -61,6 +61,18 @@ export function loadEco() {
     if (raw) Object.assign(eco, JSON.parse(raw));
   } catch (e) { }
   if (!eco.owned || !eco.owned.length) eco.owned = [{ id: 'micro', cond: 100, plate: 'أ ب ج ١٢٣٤' }];
+  // حفظ قديم أو تالف: نشيل أي عربية مش معروفة، ولو العربية اللي بتتسوق مش موجودة/مش من ملكك
+  // نرجّع لأكبر عربية مملوكة بدل ما اللاعب يلاقي نفسه سايق ميكروباص من غير ما يدري
+  eco.owned = eco.owned.filter(function (o) { return o && VEHICLES.some(function (v) { return v.id === o.id; }); });
+  if (!eco.owned.length) eco.owned = [{ id: 'micro', cond: 100, plate: 'أ ب ج ١٢٣٤' }];
+  const vehOk = VEHICLES.some(function (v) { return v.id === eco.veh; }) && eco.owned.some(function (o) { return o.id === eco.veh; });
+  if (!vehOk) {
+    let best = eco.owned[0];
+    eco.owned.forEach(function (o) { if (vehicleOf(o.id).cap > vehicleOf(best.id).cap) best = o; });
+    eco.veh = best.id;
+    eco.dmg = Math.max(0, 100 - (best.cond == null ? 100 : best.cond));
+    eco.fuel = Math.min(eco.fuel, vehicleOf(best.id).tank);
+  }
   if (!eco.market || !eco.market.length) genMarket();
   if (!eco.started) {
     eco.started = true;
