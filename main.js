@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0555';
-import { createBus } from './bus.js?v=20270101-0555';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow } from './sim.js?v=20270101-0555';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0555';
+import { buildWorld } from './world.js?v=20270101-0620';
+import { createBus } from './bus.js?v=20270101-0620';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow } from './sim.js?v=20270101-0620';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0620';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -341,6 +341,14 @@ function updateEngine(kmh, throttle) {
   engFilter.frequency.setTargetAtTime(280 + kmh * 13, t, 0.12);
 }
 window.addEventListener('pointerdown', function () { startEngine(); startSkid(); }, { once: true });
+
+// تلميح أول مرة — مرة واحدة بس لكل جهاز
+try {
+  if (!localStorage.getItem('arab-bus-hint-v1')) {
+    localStorage.setItem('arab-bus-hint-v1', '1');
+    setTimeout(function () { toast('أول مرة؟ القائمة فيها «طريقة اللعب»'); }, 7000);
+  }
+} catch (e) {}
 
 let hornCd = 0;
 function horn() {
