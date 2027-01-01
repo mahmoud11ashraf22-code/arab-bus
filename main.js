@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-2200';
-import { createBus } from './bus.js?v=20270101-2200';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-2200';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-2200';
+import { buildWorld } from './world.js?v=20270101-2230';
+import { createBus } from './bus.js?v=20270101-2230';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-2230';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-2230';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -189,7 +189,7 @@ function loadSave() {
       state.riders = [];
       for (let i = 0; i < state.pax; i++) state.riders.push({ d: dd[i % dd.length], f: 9 });
     }
-    state.pax = state.riders.length;
+    state.pax = paxSeats();          // عدد الكراسي المشغولة فعلاً (الراكب اللي بياخد مكانين = ٢)
     state.clock = s.clock || 480;
     state.served = !!s.served;
     state.cam = s.cam || 0;
