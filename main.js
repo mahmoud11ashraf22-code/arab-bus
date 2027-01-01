@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-1000';
-import { createBus } from './bus.js?v=20270101-1000';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-1000';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-1000';
+import { buildWorld } from './world.js?v=20270101-1015';
+import { createBus } from './bus.js?v=20270101-1015';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-1015';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-1015';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -95,7 +95,7 @@ function isNight() {
   return h >= 18.4 || h < 6.2;
 }
 
-const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0, riders: [], comfort: 100, laps: 0, bestLap: 0, trip: { dropped: 0, tips: 0, stops: 0 } };
+const state = { pax: 0, clock: 8 * 60, served: false, cam: 0, stationIdx: 0, riders: [], comfort: 100, laps: 0, bestLap: 0, topLaps: [], trip: { dropped: 0, tips: 0, stops: 0 } };
 const BASE_BRAKE = bus.brakePower;
 let sprayT = 0;
 function applyDensity() {
@@ -197,6 +197,7 @@ function loadSave() {
     state.comfort = (typeof s.comfort === 'number') ? Math.max(0, Math.min(100, s.comfort)) : 100;
     state.laps = s.laps | 0;
     state.bestLap = s.bestLap | 0;
+    state.topLaps = Array.isArray(s.topLaps) ? s.topLaps.filter(function (n) { return typeof n === 'number' && n > 0; }).slice(0, 3) : [];
     lapStartClock = state.clock;
     if (s.trip && typeof s.trip === 'object') {
       state.trip = { dropped: s.trip.dropped | 0, tips: s.trip.tips | 0, stops: s.trip.stops | 0 };
@@ -210,7 +211,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       x: bus.pos.x, z: bus.pos.z, yaw: bus.yaw,
-      pax: state.pax, clock: state.clock, served: state.served, cam: state.cam, stationIdx: state.stationIdx, riders: state.riders, comfort: state.comfort, laps: state.laps, bestLap: state.bestLap, trip: state.trip
+      pax: state.pax, clock: state.clock, served: state.served, cam: state.cam, stationIdx: state.stationIdx, riders: state.riders, comfort: state.comfort, laps: state.laps, bestLap: state.bestLap, topLaps: state.topLaps, trip: state.trip
     }));
   } catch (e) { }
 }
@@ -989,7 +990,7 @@ function openStation(st, idx) {
   html += '<div class="st">إجمالي الأجرة: ' + total + ' ج · سعة العربية ' + cap + ' مكان · فاضي ' + room + '</div>';
   const tp = state.trip;
   if (tp && (tp.dropped || tp.stops)) {
-    html += '<div class="st">الرحلة: نزّلت ' + tp.dropped + ' راكب · إكراميات ' + tp.tips + ' ج · ' + tp.stops + ' وقفة · رضا ' + Math.round(state.comfort) + '%' + (state.laps ? ' · لفّات ' + state.laps : '') + (state.bestLap ? ' · أفضل لفّة ' + state.bestLap + 'د' : '') + '</div>';
+    html += '<div class="st">الرحلة: نزّلت ' + tp.dropped + ' راكب · إكراميات ' + tp.tips + ' ج · ' + tp.stops + ' وقفة · رضا ' + Math.round(state.comfort) + '%' + (state.laps ? ' · لفّات ' + state.laps : '') + (state.bestLap ? ' · أفضل لفّة ' + state.bestLap + 'د' : '') + (state.topLaps && state.topLaps.length > 1 ? ' · أحسن ٣: ' + state.topLaps.join(' · ') + 'د' : '') + '</div>';
   }
   if (room <= 0) {
     html += '<button class="btn" id="btnBoard" disabled style="opacity:.55">الأتوبيس مليان — نزّل حد الأول</button>';
@@ -1215,6 +1216,10 @@ function animate(ts) {
         state.bestLap = lapMin;
         bestTxt = ' · أسرع لفّة! ⏱';
       }
+      if (!Array.isArray(state.topLaps)) state.topLaps = [];
+      state.topLaps.push(lapMin);
+      state.topLaps.sort(function (a, b) { return a - b; });
+      state.topLaps = state.topLaps.slice(0, 3);
       earn(lapBonus, 'مكافأة لفّة كاملة (' + lapDropped + ' راكب)');
       toast('🔁 خلصت لفّة في ' + lapMin + ' دقيقة! نزّلت ' + lapDropped + ' راكب — مكافأة ' + lapBonus + ' ج' + bestTxt);
       beep(880, 0.12, 'sine', 0.05);
