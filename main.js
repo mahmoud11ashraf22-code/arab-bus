@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0845';
-import { createBus } from './bus.js?v=20270101-0845';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0845';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0845';
+import { buildWorld } from './world.js?v=20270101-0900';
+import { createBus } from './bus.js?v=20270101-0900';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0900';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0900';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -449,6 +449,7 @@ function clockText() {
 }
 let lastSpdPct = -1;
 let lowFuelWarned = false, dmgWarned = false;
+let dayDropped = 0, dayEarnedBase = 0, dayInit = false;
 function updateHud() {
   const kmh = Math.round(bus.speedKmh());
   hSpeed.textContent = kmh;
@@ -941,6 +942,7 @@ function openStation(st, idx) {
       earn(tip, 'إكرامية نزول ' + dropped + ' راكب في ' + st.name + (cmf > 1.05 ? ' · ركاب مبسوطين' : cmf < 0.8 ? ' · ركاب متضايقين' : ''));
       addXp(dropped * 3); goalAdd(dropped);
       state.trip.dropped += dropped;
+      dayDropped += dropped;
       state.trip.tips += tip;
       state.trip.stops += 1;
       if (state.trip.dropped >= 10 && state.trip.dropped - dropped < Math.floor(state.trip.dropped / 10) * 10) {
@@ -1169,8 +1171,16 @@ function animate(ts) {
     // يوم جديد → هدف اليوم بيتجدد
     const gameDay = 1 + Math.floor(state.clock / 1440);
     if (eco.goal && eco.goal.day !== gameDay) {
+      const dayEarned = Math.max(0, Math.round((eco.earned || 0) - dayEarnedBase));
+      const dayDroppedNow = dayDropped;
       goalReset(gameDay);
-      toast('🌅 يوم جديد — هدف النهاردة: ' + (eco.goal.target || 6) + ' راكب');
+      dayEarnedBase = eco.earned || 0;
+      dayDropped = 0;
+      if (dayDroppedNow > 0 || dayEarned > 0) {
+        toast('🌅 يوم جديد — امبارح نزّلت ' + dayDroppedNow + ' راكب وكسبت ' + dayEarned + ' ج · هدف النهاردة ' + (eco.goal.target || 6) + ' راكب');
+      } else {
+        toast('🌅 يوم جديد — هدف النهاردة: ' + (eco.goal.target || 6) + ' راكب');
+      }
     }
     if ((bus.loop || 0) !== lastLoop) {
       lastLoop = bus.loop || 0;
@@ -1309,6 +1319,7 @@ document.addEventListener('visibilitychange', function () {
 window.addEventListener('pagehide', save);
 
 loadSave();
+dayEarnedBase = eco.earned || 0;
 if (world.setDifficulty) world.setDifficulty(levelOf());
 applyDensity();
 applySound();
