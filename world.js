@@ -602,6 +602,30 @@ export function buildWorld(scene) {
     G.add(m);
     world.hailers.push(m);
   }
+  // ===== مشاة على الرصيف =====
+  world.walkers = [];
+  const walkCols = ['#c94f4f', '#4f6fc9', '#4fa06b', '#c9a227', '#8e6bbf', '#d97f3f', '#3f9fb0'];
+  for (let i = 0; i < 20; i++) {
+    const m = makePassenger(walkCols[i % walkCols.length]);
+    const side = i % 2 ? 1 : -1;
+    const z = 44 - i * 28 - Math.random() * 12;
+    m.position.set(side * (HALF_ROAD + 1.0), 0.2, z);
+    m.userData.dir = Math.random() < 0.5 ? 1 : -1;
+    m.userData.spd = 0.85 + Math.random() * 0.8;
+    m.rotation.y = m.userData.dir > 0 ? 0 : Math.PI;
+    G.add(m);
+    world.walkers.push(m);
+  }
+  world.updateWalkers = function (dt) {
+    for (let i = 0; i < world.walkers.length; i++) {
+      const w = world.walkers[i];
+      w.position.z += w.userData.dir * w.userData.spd * dt;
+      w.position.y = 0.2 + Math.abs(Math.sin(w.position.z * 2.1)) * 0.07;
+      if (w.position.z < -545) w.position.z = 50;
+      if (w.position.z > 50) w.position.z = -545;
+    }
+  };
+
   world.respawnHailer = function (m) {
     m.visible = true;
     m.userData.taken = false;
