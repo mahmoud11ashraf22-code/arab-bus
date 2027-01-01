@@ -355,9 +355,32 @@ export function buildWorld(scene) {
   mosque.position.set(-46, 0, -260);
   G.add(mosque);
 
+  // ===== برك نور تحت أعمدة النور بالليل =====
+  function poolTex(inner) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(64, 64, 3, 64, 64, 64);
+    grd.addColorStop(0, inner); grd.addColorStop(0.45, inner.replace('1)', '0.38)')); grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c); t.needsUpdate = true; return t;
+  }
+  world.lampPools = [];
+  const lampPoolGeo = new THREE.PlaneGeometry(9, 9);
+  const lampPoolMat = new THREE.MeshBasicMaterial({ map: poolTex('rgba(255,224,150,1)'), transparent: true, opacity: 0.62, depthWrite: false });
+  world.carLights = [];
+  const tailMat = new THREE.MeshBasicMaterial({ color: '#ff3b30' });
+  const carPoolGeo = new THREE.PlaneGeometry(3.6, 6.5);
+  const carPoolMat = new THREE.MeshBasicMaterial({ map: poolTex('rgba(255,236,190,1)'), transparent: true, opacity: 0.34, depthWrite: false });
+
   for (let z = 50; z > -STREET_LEN + 60; z -= 30) {
     [-1, 1].forEach(function (s) {
       const l = makeLamp();
+      const pool = new THREE.Mesh(lampPoolGeo, lampPoolMat);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(s * (HALF_ROAD - 0.35), 0.03, z);
+      pool.visible = false;
+      G.add(pool);
+      world.lampPools.push(pool);
       l.position.set(s * (HALF_ROAD + 1.2), 0.2, z);
       l.rotation.y = s > 0 ? Math.PI : 0;
       G.add(l);
@@ -696,6 +719,8 @@ export function buildWorld(scene) {
     if (world.windowNight === on) return;
     world.windowNight = on;
     for (let i = 0; i < world.windows.length; i++) world.windows[i].visible = on;
+    for (let i = 0; i < world.lampPools.length; i++) world.lampPools[i].visible = on;
+    for (let i = 0; i < world.carLights.length; i++) world.carLights[i].visible = on;
   };
 
   world.setFog = function (hex, density) {
@@ -725,8 +750,24 @@ export function buildWorld(scene) {
     }
     car.position.set(lane, 0, -10 - i * 48 + (dir > 0 ? 24 : 0));
     car.rotation.y = dir < 0 ? 0 : Math.PI;
+    const kind = i % 4 === 3 ? 'tuktuk' : (i % 4 === 1 ? 'micro' : 'car');
+    const halfLen = kind === 'tuktuk' ? 1.1 : (kind === 'micro' ? 2.3 : 2.15);
+    const halfW = kind === 'tuktuk' ? 0.5 : 0.7;
+    const lights = new THREE.Group();
+    [-1, 1].forEach(function (sx) {
+      const t = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.16), tailMat);
+      t.position.set(sx * halfW, 0.82, halfLen + 0.03);
+      lights.add(t);
+    });
+    const cp = new THREE.Mesh(carPoolGeo, carPoolMat);
+    cp.rotation.x = -Math.PI / 2;
+    cp.position.set(0, 0.03, -(halfLen + 2.4));
+    lights.add(cp);
+    lights.visible = false;
+    car.add(lights);
     G.add(car);
-    world.traffic.push({ mesh: car, dir: dir, speed: spd, baseSpeed: spd, lane: lane, kind: i % 4 === 3 ? 'tuktuk' : (i % 4 === 1 ? 'micro' : 'car') });
+    world.carLights.push(lights);
+    world.traffic.push({ mesh: car, dir: dir, speed: spd, baseSpeed: spd, lane: lane, kind: kind });
   }
   const Z_TOP = 55, Z_BOT = -560;
   world.updateTraffic = function (dt, busPos, busSpeed) {
