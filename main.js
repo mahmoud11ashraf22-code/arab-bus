@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0425';
-import { createBus } from './bus.js?v=20270101-0425';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0425';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0425';
+import { buildWorld } from './world.js?v=20270101-0435';
+import { createBus } from './bus.js?v=20270101-0435';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0435';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0435';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -440,8 +440,20 @@ function updateHud() {
   const st = nearestStationAny();
   if (st) {
     const d = Math.hypot(bus.pos.x - st.x, bus.pos.z - st.z);
-    hStop.textContent = st.name.replace('موقف ', '') + ' · ' + Math.round(d) + 'م';
+    const waiting = (st.pax || []).filter(function (p) { return p.visible; }).length;
+    hStop.textContent = st.name.replace('موقف ', '') + ' · ' + Math.round(d) + 'م' + (waiting ? ' · ' + waiting + ' مستني' : '');
   } else hStop.textContent = '—';
+  // فاتت موقف فيه ناس مستنية؟
+  (world.stations || []).forEach(function (s2, si2) {
+    const dz2 = bus.pos.z - s2.z;
+    const waiting2 = (s2.pax || []).filter(function (p) { return p.visible; }).length;
+    if (!waiting2) return;
+    if (Math.abs(dz2) < 6 && Math.abs(bus.speed) > 1.5 && !missedStops[si2]) {
+      missedStops[si2] = true;
+      toast('فاتت ' + s2.name + ' — ' + waiting2 + ' راكب مستنيين');
+    }
+    if (Math.abs(dz2) > 25) missedStops[si2] = false;
+  });
   hPax.textContent = state.pax + '/' + currentVehicle().cap;
   const ct = activeContractText();
   const cbar = $('#hContract');
@@ -998,6 +1010,7 @@ function composeInput() {
 }
 
 let wxT = 0;
+const missedStops = {};
 let emptyWarned = false, wasSheetOpen = false, crashWarn = false, crashCooldown = 0;
 let last = 0, frames = 0, fpsAcc = 0, saveTimer = 0;
 let pageVisible = !document.hidden;
