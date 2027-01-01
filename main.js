@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0305';
-import { createBus } from './bus.js?v=20270101-0305';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0305';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0305';
+import { buildWorld } from './world.js?v=20270101-0315';
+import { createBus } from './bus.js?v=20270101-0315';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0315';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0315';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -553,6 +553,13 @@ function updateComfort(dt) {
   state.comfort = Math.max(0, Math.min(100, state.comfort));
   comfortDirty = true;
 }
+let riderSayCd = 0;
+const RIDER_NAMES = ['أحمد', 'منى', 'سيد', 'هدى', 'كريم', 'نور', 'عبد الله', 'ياسمين'];
+function riderSay(line) {
+  if (!state.pax) return;
+  const nm = RIDER_NAMES[Math.floor(Math.random() * RIDER_NAMES.length)];
+  toast('🗣 ' + nm + ': ' + line);
+}
 function comfortHit(amount) {
   state.comfort = Math.max(0, Math.min(100, state.comfort - amount));
   comfortDirty = true;
@@ -871,6 +878,10 @@ function boardPassengers(st, idx) {
       });
       state.pax = paxSeats();
       boarding = false;
+      if (cap > 0 && state.pax >= cap) {
+        earn(2, 'الأتوبيس مليان');
+        toast('الأتوبيس مليان — مفيش مكان لحد تاني');
+      }
       if (total > 0) { earn(total, 'أجرة ' + list.length + ' راكب من ' + st.name); addXp(list.length * 5); goalAdd(list.length); }
       const fee = 3;
       if (!spend(fee, 'رسوم موقف ' + st.name)) { /* مفيش فلوس للرسوم */ }
@@ -1018,6 +1029,15 @@ function animate(ts) {
     }
     checkStation();
     checkRoadEvents(dt);
+    if (riderSayCd > 0) riderSayCd -= dt;
+    if (state.pax > 0 && riderSayCd <= 0) {
+      const kmhR = Math.abs(bus.speedKmh());
+      if (kmhR > 55) {
+        riderSayCd = 20; comfortHit(2); riderSay('يا أسطى هدّي شوية، إحنا خايفين!');
+      } else if (kmhR > 30 && Math.abs(input.steer) > 0.8) {
+        riderSayCd = 16; comfortHit(2); riderSay('لفة جامدة! حد يمسّك في حاجة');
+      }
+    }
     checkHailers();
     world.updateTraffic(dt, bus.pos, Math.abs(bus.speed));
     if (wet && Math.abs(bus.speed) > 9) {
