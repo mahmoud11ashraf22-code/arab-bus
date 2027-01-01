@@ -699,10 +699,27 @@ export function buildWorld(scene) {
     for (let i = 0; i < world.walkers.length; i++) {
       const w = world.walkers[i];
       w.position.z += w.userData.dir * w.userData.spd * dt;
-      w.position.y = 0.2 + Math.abs(Math.sin(w.position.z * 2.1)) * 0.07;
+      let jy = 0;
+      if (w.userData.jump > 0) {
+        w.userData.jump = Math.max(0, w.userData.jump - dt * 2.2);
+        jy = Math.sin(w.userData.jump * Math.PI) * 0.35;
+      }
+      w.position.y = 0.2 + Math.abs(Math.sin(w.position.z * 2.1)) * 0.07 + jy;
       if (w.position.z < -545) w.position.z = 50;
       if (w.position.z > 50) w.position.z = -545;
     }
+  };
+  // الكلاكس بيخضّ المشاة القريبين
+  world.hornBlast = function (x, z) {
+    let n = 0;
+    for (let i = 0; i < world.walkers.length; i++) {
+      const w = world.walkers[i];
+      if (Math.abs(w.position.z - z) < 12 && Math.abs(w.position.x - x) < 14) {
+        w.userData.jump = 1;
+        n++;
+      }
+    }
+    return n;
   };
 
   world.respawnHailer = function (m) {
