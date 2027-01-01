@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0630';
-import { createBus } from './bus.js?v=20270101-0630';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow } from './sim.js?v=20270101-0630';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0630';
+import { buildWorld } from './world.js?v=20270101-0645';
+import { createBus } from './bus.js?v=20270101-0645';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0645';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0645';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -1255,6 +1255,18 @@ let lastLevel = levelOf();
 updateHud();
 updateMinimap();
 $('#routePanel').onclick = function () { openMenu(); };
+// فحص الإنجازات كل شوية
+setInterval(function () {
+  checkAchievements({
+    paxTotal: eco.paxTotal || 0, earned: eco.earned || 0,
+    dropped: (state.trip && state.trip.dropped) || 0,
+    laps: state.laps || 0,
+    employees: ((sim.company && sim.company.employees) || []).length,
+    delivered: sim.delivered || 0,
+    owned: (eco.owned || []).length,
+    level: levelOf()
+  });
+}, 4000);
 setTimeout(function () { $('#load').classList.add('off'); }, 300);
 setTimeout(function () { const l = $('#load'); if (l) l.style.display = 'none'; }, 1000);
 requestAnimationFrame(animate);
