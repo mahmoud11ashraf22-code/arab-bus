@@ -339,6 +339,7 @@ export function buildWorld(scene) {
       const L = world.trafficLights[i];
       const p = (world.lightT + L.offset) % 24;      // دورة ٢٤ ثانية
       const state = p < 11 ? 'green' : (p < 14 ? 'amber' : 'red');
+      L.remain = state === 'green' ? 11 - p : (state === 'amber' ? 14 - p : 24 - p);
       if (state === L.state) continue;
       L.state = state;
       const on = state === 'green' ? 2 : (state === 'amber' ? 1 : 0);
