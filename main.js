@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0620';
-import { createBus } from './bus.js?v=20270101-0620';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow } from './sim.js?v=20270101-0620';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0620';
+import { buildWorld } from './world.js?v=20270101-0630';
+import { createBus } from './bus.js?v=20270101-0630';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow } from './sim.js?v=20270101-0630';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0630';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -100,6 +100,33 @@ const BASE_BRAKE = bus.brakePower;
 let sprayT = 0;
 initSim(scene, world, bus, {
   clock: function () { return state.clock; },
+  riders: function () {
+    const list = world.stations || [];
+    const fwd = bus.forward();
+    function distTo(dest) {
+      for (let i = 0; i < list.length; i++) {
+        const nm = (list[i].name || '').replace('موقف ', '').replace('محطة ', '');
+        if (nm.indexOf(dest) >= 0 || dest.indexOf(nm) >= 0) {
+          return (list[i].z - bus.pos.z) * fwd.z;
+        }
+      }
+      return null;
+    }
+    const out = [];
+    let earned = 0;
+    (state.riders || []).forEach(function (r) {
+      const seats = r.s || 1;
+      earned += (r.f || 0);
+      out.push({ dest: r.d, seats: seats, fare: (r.f || 0), type: r.t || 'normal', dist: distTo(r.d) });
+    });
+    out.sort(function (a, b) { return (a.dist === null ? 1e9 : a.dist) - (b.dist === null ? 1e9 : b.dist); });
+    const nx = nearestStationAny();
+    return {
+      list: out, pax: state.pax, cap: currentVehicle().cap, earned: earned,
+      nextName: nx ? nx.name.replace('موقف ', '') : '',
+      nextDist: nx ? Math.hypot(bus.pos.x - nx.x, bus.pos.z - nx.z) : 0
+    };
+  },
   quality: function (q) {
     renderScale = q === 'low' ? 0.7 : q === 'med' ? 0.9 : 1;
     configuredFar = q === 'low' ? 300 : q === 'med' ? 520 : 800;
