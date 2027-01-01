@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-1030';
-import { createBus } from './bus.js?v=20270101-1030';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-1030';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-1030';
+import { buildWorld } from './world.js?v=20270101-1600';
+import { createBus } from './bus.js?v=20270101-1600';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-1600';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-1600';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -551,6 +551,7 @@ function updateHud() {
     }
     if (Math.abs(dz2) > 25) missedStops[si2] = false;
   });
+  enforceCapacity();
   hPax.textContent = state.pax + '/' + currentVehicle().cap;
   const ct = activeContractText();
   const cbar = $('#hContract');
@@ -929,6 +930,27 @@ function paxSeats() {
   let n = 0;
   (state.riders || []).forEach(function (r) { n += (r && r.s) || 1; });
   return n;
+}
+
+// لو العربية اتغيّرت لواحدة أصغر من عدد الركاب اللي على الأتوبيس، الزيادة بتنزل عند أقرب وقفة منطقية
+let capTrimmedFor = '';
+function enforceCapacity() {
+  const cap = currentVehicle().cap;
+  if (!state.riders || !state.riders.length) return;
+  if (paxSeats() <= cap) return;
+  if (capTrimmedFor === eco.veh) return;
+  capTrimmedFor = eco.veh;
+  const keep = [];
+  let seats = 0, out = 0;
+  state.riders.forEach(function (r) {
+    const need = (r && r.s) || 1;
+    if (seats + need <= cap) { keep.push(r); seats += need; }
+    else out += need;
+  });
+  state.riders = keep;
+  state.pax = paxSeats();
+  save();
+  if (out > 0) toast('🚪 العربية الجديدة أصغر — ' + out + ' راكب نزلوا');
 }
 
 let boarding = false;
