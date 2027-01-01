@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0515';
-import { createBus } from './bus.js?v=20270101-0515';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0515';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset } from './eco.js?v=20270101-0515';
+import { buildWorld } from './world.js?v=20270101-0525';
+import { createBus } from './bus.js?v=20270101-0525';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0525';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0525';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -481,7 +481,19 @@ function updateHud() {
     if (wl && hw.textContent !== wl) hw.textContent = wl;
   }
   hud();
-  if ((eco.level || 1) !== lastLevel) { lastLevel = eco.level || 1; if (world.setDifficulty) world.setDifficulty(lastLevel); }
+  const lvlNow = levelOf();
+  if (lvlNow !== lastLevel) {
+    const up = lvlNow > lastLevel;
+    lastLevel = lvlNow;
+    if (world.setDifficulty) world.setDifficulty(lvlNow);
+    if (up) {
+      const bonus = 40 + lvlNow * 20;
+      earn(bonus, 'مكافأة مستوى ' + lvlNow);
+      toast('⬆ مستوى جديد: ' + lvlNow + ' — مكافأة ' + bonus + ' ج');
+      beep(1046, 0.1, 'sine', 0.05);
+      setTimeout(function () { beep(1397, 0.14, 'sine', 0.05); }, 120);
+    }
+  }
   const goal = eco.goal || { progress: 0, target: 6 };
   const goalText = $('#hGoal');
   if (goalText) goalText.textContent = Math.min(goal.progress || 0, goal.target || 6) + '/' + (goal.target || 6);
@@ -1203,8 +1215,8 @@ document.addEventListener('visibilitychange', function () {
 window.addEventListener('pagehide', save);
 
 loadSave();
-if (world.setDifficulty) world.setDifficulty(eco.level || 1);
-let lastLevel = eco.level || 1;
+if (world.setDifficulty) world.setDifficulty(levelOf());
+let lastLevel = levelOf();
 updateHud();
 updateMinimap();
 $('#routePanel').onclick = function () { openMenu(); };
