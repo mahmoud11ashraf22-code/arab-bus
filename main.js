@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-2000';
-import { createBus } from './bus.js?v=20270101-2000';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-2000';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-2000';
+import { buildWorld } from './world.js?v=20270101-2200';
+import { createBus } from './bus.js?v=20270101-2200';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-2200';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-2200';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -972,7 +972,7 @@ function openStation(st, idx) {
     const stay = [];
     let tipUnits = 0;
     state.riders.forEach(function (r) {
-      if (short.indexOf(r.d) >= 0 || r.d.indexOf(short) >= 0) { dropped++; tipUnits += (r.m || 1); }
+      if (short.indexOf(r.d) >= 0 || r.d.indexOf(short) >= 0) { dropped += (r.s || 1); tipUnits += (r.m || 1); }
       else stay.push(r);
     });
     if (dropped) {
@@ -1052,22 +1052,26 @@ function boardPassengers(st, idx) {
   let i = 0, total = 0;
   (function step() {
     if (i >= list.length) {
+      let boarded = 0;
       list.forEach(function (p) {
         const u = p.userData;
+        boarded += (u.seats || 1);
         state.riders.push({ d: u.dest, f: Math.round(u.fare * (u.mult || 1)), s: u.seats || 1, m: u.mult || 1, t: u.type || 'normal' });
       });
       state.pax = paxSeats();
+      eco.paxTotal = (eco.paxTotal || 0) + boarded;   // إجمالي الركاب اللي ركبوا (بيغذّي إنجازات الركاب)
+      saveEco();
       boarding = false;
       if (cap > 0 && state.pax >= cap) {
         earn(2, 'الأتوبيس مليان');
         toast('الأتوبيس مليان — مفيش مكان لحد تاني');
       }
-      if (total > 0) { earn(total, 'أجرة ' + list.length + ' راكب من ' + st.name); addXp(list.length * 5); goalAdd(list.length); }
+      if (total > 0) { earn(total, 'أجرة ' + boarded + ' راكب من ' + st.name); addXp(boarded * 5); goalAdd(boarded); }
       const fee = 3;
       if (!spend(fee, 'رسوم موقف ' + st.name)) { /* مفيش فلوس للرسوم */ }
       state.stationIdx = ((idx || 0) + 1) % ((world.stations || []).length || 1);
       save();
-      toast('ركب ' + list.length + ' راكب — حصّلت ' + total + ' ج');
+      toast('ركب ' + boarded + ' راكب — حصّلت ' + total + ' ج');
       return;
     }
     const p = list[i++];
