@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0435';
-import { createBus } from './bus.js?v=20270101-0435';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0435';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0435';
+import { buildWorld } from './world.js?v=20270101-0445';
+import { createBus } from './bus.js?v=20270101-0445';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality } from './sim.js?v=20270101-0445';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd } from './eco.js?v=20270101-0445';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -1093,6 +1093,15 @@ function animate(ts) {
     }
     wxT += dt;
     if (wxT > 1.5) { wxT = 0; applyWeather(); }
+    if (world.setNextStation) {
+      const nx2 = nearestStationAny();
+      if (nx2) {
+        const dx2 = Math.hypot(bus.pos.x - nx2.x, bus.pos.z - nx2.z);
+        const ahead2 = (nx2.z - bus.pos.z) * bus.forward().z;
+        world.setNextStation(nx2.x, nx2.z, ahead2 > -2 && dx2 > 10);
+      } else world.setNextStation(0, 0, false);
+    }
+    if (world.updateBeacon) world.updateBeacon(dt);
     if (world.updateLights) world.updateLights(dt);
     if (world.updateCheckpoints) world.updateCheckpoints(dt);
     if (world.updateWalkers) world.updateWalkers(dt);
