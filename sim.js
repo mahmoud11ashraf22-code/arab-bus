@@ -31,7 +31,7 @@ export const sim = {
   paid: 0, delivered: 0, lastTick: 0
 };
 
-let SCENE = null, WORLD = null, BUS = null, rain = null, rainGeo = null, clockFn = null, qualityFn = null, ridersFn = null, densityFn = null, soundFn = null;
+let SCENE = null, WORLD = null, BUS = null, rain = null, rainGeo = null, clockFn = null, qualityFn = null, ridersFn = null, densityFn = null, soundFn = null, rescueFn = null;
 const $ = s => document.querySelector(s);
 
 export function cityOf(id) { return CITIES.find(c => c.id === id) || CITIES[0]; }
@@ -67,6 +67,7 @@ export function init(scene, world, bus, opts) {
   ridersFn = opts && opts.riders;
   densityFn = opts && opts.density;
   soundFn = opts && opts.sound;
+  rescueFn = opts && opts.rescue;
   sim.inited = true;
   buildRain();
   applyWeather(true);
@@ -333,6 +334,7 @@ const I = {
   book: '<svg viewBox="0 0 24 24" ' + SVG + '><path d="M4.5 4.5h11a3 3 0 0 1 3 3v12H7.5a3 3 0 0 1-3-3z"/><path d="M4.5 16.5h14"/></svg>',
   store: '<svg viewBox="0 0 24 24" ' + SVG + '><path d="M3.5 9.5V20h17V9.5"/><path d="M2.5 9.5 5 4h14l2.5 5.5z"/><path d="M9.5 20v-5.5h5V20"/></svg>',
   trophy: '<svg viewBox="0 0 24 24" ' + SVG + '><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 5.5H4.5v1.5a3 3 0 0 0 3 3M17 5.5h2.5V7a3 3 0 0 1-3 3"/><path d="M12 13v4M8.5 20h7"/></svg>',
+  rescue: '<svg viewBox="0 0 24 24" ' + SVG + '><circle cx="12" cy="12" r="8"/><path d="M12 4v2.5M12 17.5V20M4 12h2.5M17.5 12H20"/><path d="M14.8 9.2 12 12l-1.4-1.4"/></svg>',
   person: '<svg viewBox="0 0 24 24" ' + SVG + '><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c.6-3.6 3.6-6 7.2-6s6.6 2.4 7.2 6"/></svg>',
   menu: '<svg viewBox="0 0 24 24" ' + SVG + '><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 };
@@ -354,6 +356,7 @@ export function openMenu() {
   h += '<button class="tile" id="mGarage">' + I.gear + '<span>الجراج</span></button>';
   h += '<button class="tile" id="mShow">' + I.store + '<span>المعرض</span></button>';
   h += '<button class="tile" id="mLedger">' + I.book + '<span>الحسابات</span></button>';
+  h += '<button class="tile" id="mRescue">' + I.rescue + '<span>رجّعني لموقف</span></button>';
   h += '<button class="tile" id="mAch">' + I.trophy + '<span>الإنجازات</span></button>';
   h += '<button class="tile" id="mRiders">' + I.person + '<span>الركاب</span></button>';
   h += '<button class="tile" id="mHelp">' + I.book + '<span>طريقة اللعب</span></button>';
@@ -367,6 +370,7 @@ export function openMenu() {
   $('#mGarage').onclick = function () { closeSheets(); openGarage(); };
   $('#mShow').onclick = function () { closeSheets(); openShowroom(); };
   $('#mLedger').onclick = function () { closeSheets(); openLedger(); };
+  $('#mRescue').onclick = function () { if (rescueFn) { rescueFn(); closeSheets(); } else toastEco('مش متاح دلوقتي'); };
   $('#mAch').onclick = openAchievements;
   $('#mRiders').onclick = openRiders;
   $('#mHelp').onclick = openHelp;
