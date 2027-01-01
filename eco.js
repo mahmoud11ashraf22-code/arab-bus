@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 
 const KEY = 'arab-bus-eco-v1';
-export const FUEL_PRICE = 1.6;   // جنيه لكل وحدة وقود
-export const REPAIR_PRICE = 9;   // جنيه لكل 1% تلف
+export const FUEL_PRICE = 1.4;   // جنيه لكل وحدة وقود
+export const REPAIR_PRICE = 7;   // جنيه لكل 1% تلف
 
 export const VEHICLES = [
   { id: 'micro',   name: 'ميكروباص تويوتا هاي إيس', kind: 'micro',   price: 0,     cap: 14, tank: 100, power: 0.95, fuel: 0.9,  color: '#eef1f2', len: 4.6,  wid: 1.95, hei: 1.95, resale: 3200 },
-  { id: 'minibus', name: 'ميني باص هيونداي',        kind: 'minibus', price: 9500,  cap: 22, tank: 140, power: 1.00, fuel: 1.15, color: '#2f8f7a', len: 6.0,  wid: 2.10, hei: 2.30, resale: 9500 },
-  { id: 'citybus', name: 'أتوبيس مدينة كبير',        kind: 'citybus', price: 21000, cap: 40, tank: 200, power: 0.86, fuel: 1.50, color: '#d64b3a', len: 10.0, wid: 2.40, hei: 3.00, resale: 21000 },
-  { id: 'coach',   name: 'أتوبيس سفر مرسيدس',       kind: 'coach',   price: 48000, cap: 50, tank: 260, power: 1.18, fuel: 1.35, color: '#284a8f', len: 11.0, wid: 2.45, hei: 3.10, resale: 48000 }
+  { id: 'minibus', name: 'ميني باص هيونداي',        kind: 'minibus', price: 6000,  cap: 22, tank: 140, power: 1.00, fuel: 1.15, color: '#2f8f7a', len: 6.0,  wid: 2.10, hei: 2.30, resale: 6000 },
+  { id: 'citybus', name: 'أتوبيس مدينة كبير',        kind: 'citybus', price: 13000, cap: 40, tank: 200, power: 0.86, fuel: 1.50, color: '#d64b3a', len: 10.0, wid: 2.40, hei: 3.00, resale: 13000 },
+  { id: 'coach',   name: 'أتوبيس سفر مرسيدس',       kind: 'coach',   price: 30000, cap: 50, tank: 260, power: 1.18, fuel: 1.35, color: '#284a8f', len: 11.0, wid: 2.45, hei: 3.10, resale: 30000 }
 ];
 
 export const eco = {
