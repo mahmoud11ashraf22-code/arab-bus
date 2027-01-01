@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270101-0930';
-import { createBus } from './bus.js?v=20270101-0930';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0930';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0930';
+import { buildWorld } from './world.js?v=20270101-0945';
+import { createBus } from './bus.js?v=20270101-0945';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270101-0945';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270101-0945';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -858,8 +858,21 @@ function updateMinimap() {
     const st = stations[i], y = h * 0.5 + (st.z - bus.pos.z) * scaleZ;
     if (y < -8 || y > h + 8) continue;
     const isNext = i === state.stationIdx % stations.length;
-    ctx.fillStyle = isNext ? '#ffd977' : '#5cf0d4';
-    ctx.beginPath(); ctx.arc(cx + (st.x > 0 ? roadW * 0.72 : -roadW * 0.72), y, isNext ? 5 : 3.5, 0, Math.PI * 2); ctx.fill();
+    const waiting = (st.pax || []).filter(function (p) { return p.visible; }).length;
+    const short = (st.name || '').replace('موقف ', '').replace('محطة ', '');
+    const dropHere = (state.riders || []).some(function (r) { return short.indexOf(r.d) >= 0 || r.d.indexOf(short) >= 0; });
+    const sx = cx + (st.x > 0 ? roadW * 0.72 : -roadW * 0.72);
+    // هالة: أخضر لو فيه راكب عايز ينزل هنا، برتقالي لو فيه ناس مستنية
+    if (dropHere || waiting) {
+      ctx.beginPath();
+      ctx.arc(sx, y, isNext ? 9 : 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = dropHere ? 'rgba(92,240,212,.22)' : 'rgba(255,180,90,.20)';
+      ctx.fill();
+      ctx.strokeStyle = dropHere ? 'rgba(92,240,212,.85)' : 'rgba(255,180,90,.8)';
+      ctx.lineWidth = 1.6; ctx.stroke();
+    }
+    ctx.fillStyle = isNext ? '#ffd977' : (dropHere ? '#5cf0d4' : waiting ? '#ffb45a' : '#3f8f85');
+    ctx.beginPath(); ctx.arc(sx, y, isNext ? 5 : 3.5, 0, Math.PI * 2); ctx.fill();
   }
   if (world.traffic) {
     ctx.fillStyle = '#ff806b';
@@ -873,7 +886,12 @@ function updateMinimap() {
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(6, 7); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); ctx.restore();
   const next = stations[state.stationIdx % stations.length];
   const label = $('#routeNext');
-  if (label && next) label.textContent = next.name.replace('موقف ', '').replace('محطة ', '') + ' · ' + Math.round(Math.hypot(bus.pos.x - next.x, bus.pos.z - next.z)) + 'م';
+  if (label && next) {
+    const nw = (next.pax || []).filter(function (p) { return p.visible; }).length;
+    const nshort = (next.name || '').replace('موقف ', '').replace('محطة ', '');
+    const ndrop = (state.riders || []).some(function (r) { return nshort.indexOf(r.d) >= 0 || r.d.indexOf(nshort) >= 0; });
+    label.textContent = nshort + ' · ' + Math.round(Math.hypot(bus.pos.x - next.x, bus.pos.z - next.z)) + 'م' + (ndrop ? ' · نزول' : (nw ? ' · ' + nw + ' مستني' : ''));
+  }
 }
 
 function nearestStationAny() {
