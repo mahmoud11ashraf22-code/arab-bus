@@ -286,11 +286,11 @@ export function buildWorld(scene) {
     facadeTexture('#c2775a', '#3a4c57'),
     facadeTexture('#a9c0a2', '#33474f')
   ];
-  // شبابيك مولّعة بالليل — بتظهر بعد ٦:٢٤ م وقبل ٦:١٢ ص
-  world.windows = [];
+  // شبابيك مولّعة بالليل — بتظهر بعد ٦:٢٤ م وقبل ٦:١٢ ص (InstancedMesh = رسمة واحدة)
   const winGeo = new THREE.PlaneGeometry(1.0, 1.3);
   const winMatWarm = new THREE.MeshBasicMaterial({ color: '#ffd98a' });
   const winMatCool = new THREE.MeshBasicMaterial({ color: '#e8f2ff' });
+  const winWarmM = [], winCoolM = [];
   const signWords = ['بقالة النور', 'كافيه الأهرام', 'صيدلية الشفاء', 'مطعم أبو طارق', 'مخبز التوفيق', 'محل الجوالات', 'حلاق الأسطى', 'سوبر ماركت'];
   let bi = 0;
   for (let z = 52; z > -STREET_LEN + 60; z -= 17) {
@@ -307,14 +307,22 @@ export function buildWorld(scene) {
       if (Math.random() < 0.8) {
         const cols = Math.max(2, Math.floor(w / 2.7));
         const rows = Math.max(2, Math.floor((h - 5) / 3.4));
+        const ang = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+        const cosA = Math.cos(ang), sinA = Math.sin(ang);
         for (let cxi = 0; cxi < cols; cxi++) {
           for (let ryi = 0; ryi < rows; ryi++) {
             if (Math.random() > 0.45) continue;
-            const wm = new THREE.Mesh(winGeo, Math.random() < 0.82 ? winMatWarm : winMatCool);
-            wm.position.set(-w / 2 + 1.5 + cxi * 2.7, -h / 2 + 5.2 + ryi * 3.4, d / 2 + 0.04);
-            wm.visible = false;
-            b.add(wm);
-            world.windows.push(wm);
+            const lx = -w / 2 + 1.5 + cxi * 2.7;
+            const ly = -h / 2 + 5.2 + ryi * 3.4;
+            const lz = d / 2 + 0.04;
+            const mtx = new THREE.Matrix4();
+            mtx.makeRotationY(ang);
+            mtx.setPosition(
+              b.position.x + lx * cosA + lz * sinA,
+              b.position.y + ly,
+              b.position.z - lx * sinA + lz * cosA
+            );
+            (Math.random() < 0.82 ? winWarmM : winCoolM).push(mtx);
           }
         }
       }
@@ -342,6 +350,20 @@ export function buildWorld(scene) {
       bi++;
     });
   }
+
+  world.windows = [];
+  function makeWindows(mats, mat) {
+    if (!mats.length) return null;
+    const im = new THREE.InstancedMesh(winGeo, mat, mats.length);
+    for (let i = 0; i < mats.length; i++) im.setMatrixAt(i, mats[i]);
+    im.instanceMatrix.needsUpdate = true;
+    im.visible = false;
+    G.add(im);
+    world.windows.push(im);
+    return im;
+  }
+  makeWindows(winWarmM, winMatWarm);
+  makeWindows(winCoolM, winMatCool);
 
   const mosque = new THREE.Group();
   const minaret = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 34, 8), new THREE.MeshLambertMaterial({ color: '#e6dcc6' }));
