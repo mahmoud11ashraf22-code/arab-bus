@@ -521,6 +521,47 @@ export function buildWorld(scene) {
     }
     world.stations.push({ group: station, x: stationX, z: st.z, radius: 11, name: st.name, pax: list });
   });
+  // ===== تجديد الركاب المستنيين على المواقف =====
+  // قبل كده كل موقف كان ليه ٢-٣ ركاب مرة واحدة بس، وبعد ما يركبوا الموقف يفضل فاضي للأبد
+  let paxSeed = 0;
+  function shortName(nm) { return String(nm || '').replace('موقف ', '').replace('محطة ', ''); }
+  world.stationWant = STOPS.map(function (s) { return s.pax; });
+  world.refillStation = function (si, count) {
+    const st = world.stations[si];
+    if (!st) return 0;
+    st.pax = st.pax.filter(function (m) { return m.visible; });   // نشيل اللي ركب خلاص من القايمة
+    const names = world.stations.map(function (s) { return shortName(s.name); });
+    let made = 0;
+    for (let k = 0; k < count; k++) {
+      const m = makePassenger(paxCols[(paxSeed + k) % paxCols.length]);
+      const slot = (st.pax.length + k) % 3;
+      m.position.set(st.x - 0.6, 0.2, st.z + 2.2 - slot * 1.9);
+      const ty = PAX_TYPES[(paxSeed + si * 3 + k * 5 + 1) % PAX_TYPES.length];
+      let d = names[(si + 1 + ((paxSeed + k) % Math.max(1, names.length - 1))) % names.length];
+      if (d === names[si]) d = names[(si + 2) % names.length];
+      m.userData = {
+        name: paxNames[(paxSeed + si * 2 + k) % paxNames.length],
+        dest: d,
+        fare: 6 + Math.round((si + 1) * 2.5 + ((paxSeed + k) % 3) * 1.5),
+        type: ty.id, icon: ty.icon, seats: ty.seats, mult: ty.mult, note: ty.note,
+        waiting: true, home: m.position.clone()
+      };
+      G.add(m);
+      st.pax.push(m);
+      world.passengers.push(m);
+      made++;
+    }
+    paxSeed += count;
+    return made;
+  };
+  world.resetStationPax = function () {
+    world.stations.forEach(function (st, i) {
+      st.pax.forEach(function (m) { m.visible = false; m.userData.taken = true; });
+      st.pax = [];
+      world.refillStation(i, world.stationWant[i] || 2);
+    });
+  };
+
   world.station = world.stations[1];
 
   // ===== عمود نور فوق المحطة الجاية =====
@@ -948,6 +989,8 @@ export function buildWorld(scene) {
         sign.material.needsUpdate = true;
       }
     });
+    // الركاب المستنيين كانوا رايحين مواقف المدينة القديمة — بنبدلهم بركاب وجهاتهم من مواقف المدينة الجديدة
+    if (world.resetStationPax) world.resetStationPax();
   };
 
   return world;
