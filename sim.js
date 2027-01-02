@@ -1,6 +1,6 @@
 // sim.js — مدن، طقس، عقود شحن، شركة وموظفين، إعدادات (المرحلة التانية/التالتة)
 import * as THREE from 'three';
-import { eco, spend, earn, saveEco, toastEco, openGarage, openShowroom, openLedger, currentVehicle, levelOf, xpToNext, goalReset } from './eco.js?v=20270102-1500';
+import { eco, spend, earn, saveEco, toastEco, openGarage, openShowroom, openLedger, currentVehicle, levelOf, xpToNext, goalReset } from './eco.js?v=20270102-1700';
 
 const KEY = 'arab-bus-sim-v1';
 
