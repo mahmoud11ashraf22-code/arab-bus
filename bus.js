@@ -250,16 +250,17 @@ export function createBus(scene) {
     if (o.color) white.color.set(o.color);
   };
   // صندوق الشحنة على السطح لما تكون شايل عقد
-  const cargo = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.62, 1.6),
+  // على ضهر الأتوبيس (مش على السطح) عشان يبان من كاميرا اللعب
+  const cargo = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.72, 0.5),
     new THREE.MeshStandardMaterial({ color: '#b98a4b', roughness: 0.85 }));
-  cargo.position.set(0, 2.45, -0.15);
+  cargo.position.set(0, 1.35, L / 2 + 0.22);
   cargo.visible = false;
-  root.add(cargo);
-  const cargoStrap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.07, 0.14),
+  body.add(cargo);
+  const cargoStrap = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.1),
     new THREE.MeshStandardMaterial({ color: '#5b3f22', roughness: 0.9 }));
-  cargoStrap.position.set(0, 2.79, -0.15);
+  cargoStrap.position.set(0, 1.72, L / 2 + 0.22);
   cargoStrap.visible = false;
-  root.add(cargoStrap);
+  body.add(cargoStrap);
   bus.setCargo = function (on) { cargo.visible = !!on; cargoStrap.visible = !!on; };
 
   bus.speedKmh = function () { return Math.abs(bus.speed) * 3.6; };
