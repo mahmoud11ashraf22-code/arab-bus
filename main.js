@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270102-2300';
-import { createBus } from './bus.js?v=20270102-2300';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-2300';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-2300';
+import { buildWorld } from './world.js?v=20270102-0100';
+import { createBus } from './bus.js?v=20270102-0100';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-0100';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-0100';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -702,6 +702,7 @@ function updateComfort(dt) {
 let riderSayCd = 0;
 let refillAt = 0;
 let rushState = null;
+let cargoShown = false;
 let lastLoop = 0, lapStartDropped = 0, lapStartClock = 0;
 const RIDER_NAMES = ['أحمد', 'منى', 'سيد', 'هدى', 'كريم', 'نور', 'عبد الله', 'ياسمين'];
 function riderSay(line) {
@@ -1241,6 +1242,8 @@ function animate(ts) {
       }
     }
     checkStation();
+    // صندوق العقد على سطح الأتوبيس
+    if (!!sim.carried !== cargoShown) { cargoShown = !!sim.carried; if (bus.setCargo) bus.setCargo(cargoShown); }
     // ساعات الزحمة: الصبح ٧-١٠ وبعد الضهر ٢-٦ — ركاب أكتر على المواقف وأجرة أعلى
     const hourNow = Math.floor(state.clock / 60) % 24;
     const rushNow = (hourNow >= 7 && hourNow < 10) || (hourNow >= 14 && hourNow < 18);
