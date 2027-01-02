@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270102-1700';
-import { createBus } from './bus.js?v=20270102-1700';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-1700';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-1700';
+import { buildWorld } from './world.js?v=20270102-1900';
+import { createBus } from './bus.js?v=20270102-1900';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-1900';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-1900';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -971,11 +971,17 @@ function openStation(st, idx) {
   // وقفة مضبوطة قدام المحطة = مكافأة صغيرة
   const stopGap = Math.hypot(bus.pos.x - st.x, bus.pos.z - st.z);
   if (stopGap < 3.4) {
-    earn(3, 'وقفة مضبوطة — ' + st.name);
-    toast('وقفة مضبوطة! +3 ج');
+    // كومبو الوقفات المضبوطة: كل وقفة متتالية بتزوّد المكافأة
+    state.combo = (state.combo || 0) + 1;
+    const comboBonus = 3 + Math.min(6, (state.combo - 1) * 2);
+    earn(comboBonus, 'وقفة مضبوطة' + (state.combo > 1 ? ' (كومبو ' + state.combo + ')' : '') + ' — ' + st.name);
+    toast('وقفة مضبوطة! +' + comboBonus + ' ج' + (state.combo >= 3 ? ' · كومبو ' + state.combo + ' 🔥' : ''));
     beep(1046, 0.09, 'sine', 0.05); setTimeout(function () { beep(1397, 0.12, 'sine', 0.05); }, 110);
   } else if (stopGap < 5.5) {
+    state.combo = 0;
     toast('وقفة قريبة — تمام');
+  } else {
+    state.combo = 0;
   }
   const nStations = (world.stations || []).length || 1;
   const short = st.name.replace('موقف ', '').replace('محطة ', '');
