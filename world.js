@@ -542,7 +542,7 @@ export function buildWorld(scene) {
       m.userData = {
         name: paxNames[(paxSeed + si * 2 + k) % paxNames.length],
         dest: d,
-        fare: 6 + Math.round((si + 1) * 2.5 + ((paxSeed + k) % 3) * 1.5),
+        fare: Math.round((6 + (si + 1) * 2.5 + ((paxSeed + k) % 3) * 1.5) * (world.fareBoost || 1)),
         type: ty.id, icon: ty.icon, seats: ty.seats, mult: ty.mult, note: ty.note,
         waiting: true, home: m.position.clone()
       };
