@@ -249,6 +249,19 @@ export function createBus(scene) {
     for (let i = 0; i < wheels.length; i++) wheels[i].scale.set(1 / sx, 1, 1 / sz);
     if (o.color) white.color.set(o.color);
   };
+  // صندوق الشحنة على السطح لما تكون شايل عقد
+  const cargo = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.62, 1.6),
+    new THREE.MeshStandardMaterial({ color: '#b98a4b', roughness: 0.85 }));
+  cargo.position.set(0, 2.45, -0.15);
+  cargo.visible = false;
+  root.add(cargo);
+  const cargoStrap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.07, 0.14),
+    new THREE.MeshStandardMaterial({ color: '#5b3f22', roughness: 0.9 }));
+  cargoStrap.position.set(0, 2.79, -0.15);
+  cargoStrap.visible = false;
+  root.add(cargoStrap);
+  bus.setCargo = function (on) { cargo.visible = !!on; cargoStrap.visible = !!on; };
+
   bus.speedKmh = function () { return Math.abs(bus.speed) * 3.6; };
   bus.forward = function () { return new THREE.Vector3(-Math.sin(bus.yaw), 0, -Math.cos(bus.yaw)); };
 
