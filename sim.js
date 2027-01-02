@@ -1,6 +1,6 @@
 // sim.js — مدن، طقس، عقود شحن، شركة وموظفين، إعدادات (المرحلة التانية/التالتة)
 import * as THREE from 'three';
-import { eco, spend, earn, saveEco, toastEco, openGarage, openShowroom, openLedger, currentVehicle, levelOf, xpToNext, goalReset } from './eco.js?v=20270102-0300';
+import { eco, spend, earn, saveEco, toastEco, openGarage, openShowroom, openLedger, currentVehicle, levelOf, xpToNext, goalReset } from './eco.js?v=20270102-0600';
 
 const KEY = 'arab-bus-sim-v1';
 
@@ -306,6 +306,11 @@ export function travelCost(id) {
 
 export function travelTo(id) {
   if (id === sim.city) return 'same';
+  // الركاب اللي على الأتوبيس رايحين مواقف المدينة دي — السفر بيهم بيخلّيهم مايعرفوش ينزلوا
+  if (ridersFn) {
+    const rr = ridersFn();
+    if (rr && rr.pax > 0) return 'riders';
+  }
   const cost = travelCost(id);
   if (!spend(cost, 'سفر من ' + cityName() + ' إلى ' + cityOf(id).name)) return 'money';
   sim.city = id;
@@ -583,6 +588,8 @@ export function openCompany() {
 
 export function openMap() {
   let h = '<h2>' + I.map + ' خريطة المدن</h2><div class="st">انت في ' + cityName() + ' · ' + eco.money.toFixed(0) + ' ج</div>';
+  const aboard = ridersFn ? ridersFn() : null;
+  if (aboard && aboard.pax > 0) h += '<div class="st">فيه ' + aboard.pax + ' راكب على الأتوبيس — نزّلهم الأول قبل السفر</div>';
   h += '<div class="cards">';
   CITIES.forEach(function (c) {
     const here = c.id === sim.city;
@@ -597,6 +604,7 @@ export function openMap() {
       const r = travelTo(id);
       if (r === 'money') return toastEco('الفلوس مش كفاية للسفر');
       if (r === 'same') return toastEco('انت هنا بالفعل');
+      if (r === 'riders') return toastEco('نزّل الركاب الأول قبل ما تسافر — ' + (ridersFn ? ridersFn().pax : 0) + ' راكب على الأتوبيس');
       toastEco('وصلت ' + cityName());
       openMap();
     };
