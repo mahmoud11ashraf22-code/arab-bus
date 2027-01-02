@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270102-2100';
-import { createBus } from './bus.js?v=20270102-2100';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-2100';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-2100';
+import { buildWorld } from './world.js?v=20270102-2300';
+import { createBus } from './bus.js?v=20270102-2300';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-2300';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-2300';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -101,7 +101,13 @@ let sprayT = 0;
 function applyDensity() {
   const d = (sim.settings && sim.settings.density) || 'auto';
   const base = configuredTraffic || 10;
-  const cap = d === 'calm' ? Math.min(base, 4) : d === 'busy' ? Math.min(12, base + 3) : base;
+  let cap = d === 'calm' ? Math.min(base, 4) : d === 'busy' ? Math.min(12, base + 3) : base;
+  // وقت الذروة: الشارع بيتملي عربيات · بالليل بيفضى
+  const hh = Math.floor(state.clock / 60) % 24;
+  const rushT = (hh >= 7 && hh < 10) || (hh >= 14 && hh < 18);
+  const nightT = hh >= 23 || hh < 5;
+  cap = Math.round(cap * (rushT ? 1.4 : nightT ? 0.55 : 1));
+  cap = Math.max(3, Math.min(12, cap));
   world.trafficCap = cap;
   if (world.setTrafficLimit) world.setTrafficLimit(cap);
 }
@@ -1241,6 +1247,7 @@ function animate(ts) {
     if (rushNow !== rushState) {
       rushState = rushNow;
       world.fareBoost = rushNow ? 1.25 : 1;
+      applyDensity();          // الزحمة بتملي الشارع عربيات، وبالليل بيفضى
       toast(rushNow ? '⏰ ساعة الزحمة — ركاب أكتر على المواقف وأجرة أعلى ٢٥٪' : 'الدنيا هديت — الزحمة خلصت');
     }
     const demandMult = rushNow ? 1.5 : ((hourNow >= 23 || hourNow < 5) ? 0.6 : 1);
