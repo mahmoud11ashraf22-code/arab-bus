@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270102-0600';
-import { createBus } from './bus.js?v=20270102-0600';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-0600';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-0600';
+import { buildWorld } from './world.js?v=20270102-1200';
+import { createBus } from './bus.js?v=20270102-1200';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-1200';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-1200';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -1382,6 +1382,10 @@ window.addEventListener('pagehide', save);
 setInterval(function () { if (!document.hidden) save(); }, 30000);
 
 loadSave();
+// بداية اللفّة بتتحسب من دلوقتي — من غير كده أول لفّة بعد فتح اللعبة كانت بتطلع ٤٨٠+ دقيقة
+lapStartClock = state.clock;
+lapStartDropped = (state.trip && state.trip.dropped) || 0;
+lastLoop = bus.loop || 0;
 dayEarnedBase = eco.earned || 0;
 if (world.setDifficulty) world.setDifficulty(levelOf());
 applyDensity();
