@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270102-1200';
-import { createBus } from './bus.js?v=20270102-1200';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-1200';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-1200';
+import { buildWorld } from './world.js?v=20270102-1500';
+import { createBus } from './bus.js?v=20270102-1500';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-1500';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-1500';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -693,6 +693,7 @@ function updateComfort(dt) {
   comfortDirty = true;
 }
 let riderSayCd = 0;
+let refillAt = 0;
 let lastLoop = 0, lapStartDropped = 0, lapStartClock = 0;
 const RIDER_NAMES = ['أحمد', 'منى', 'سيد', 'هدى', 'كريم', 'نور', 'عبد الله', 'ياسمين'];
 function riderSay(line) {
@@ -1225,6 +1226,18 @@ function animate(ts) {
       }
     }
     checkStation();
+    // المواقف البعيدة بتتجدّد بركاب جداد كل ~٢٠ ثانية — المحطة اللي انت واقف عليها مايحصلش فيها pop فجأة
+    if (!refillAt) refillAt = performance.now() + 20000;
+    else if (performance.now() > refillAt) {
+      refillAt = performance.now() + 20000;
+      (world.stations || []).forEach(function (st, i) {
+        const away = Math.hypot(bus.pos.x - st.x, bus.pos.z - st.z);
+        if (away < 45) return;
+        const waiting = st.pax.filter(function (p) { return p.visible; }).length;
+        const want = (world.stationWant && world.stationWant[i]) || 2;
+        if (waiting < want && world.refillStation) world.refillStation(i, 1);
+      });
+    }
     // يوم جديد → هدف اليوم بيتجدد
     const gameDay = 1 + Math.floor(state.clock / 1440);
     if (eco.goal && eco.goal.day !== gameDay) {
