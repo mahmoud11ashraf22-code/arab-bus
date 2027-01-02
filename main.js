@@ -1,9 +1,9 @@
 // main.js — أتوبيس العرب 3D (المرحلة الأولى)
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=20270102-1900';
-import { createBus } from './bus.js?v=20270102-1900';
-import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-1900';
-import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-1900';
+import { buildWorld } from './world.js?v=20270102-2100';
+import { createBus } from './bus.js?v=20270102-2100';
+import { sim, loadSim, init as initSim, update as updateSim, applyWeather, openMenu, cityName, activeContractText, setQuality, weatherNow, checkAchievements } from './sim.js?v=20270102-2100';
+import { eco, loadEco, saveEco, earn, spend, useFuel, addWear, hud, openGarage, openShowroom, openLedger, currentVehicle, toastEco, buyVehicle, refuel, refuelCost, addXp, goalAdd, goalReset, levelOf } from './eco.js?v=20270102-2100';
 
 const SAVE_KEY = 'arab-bus-3d-v1';
 const $ = (s) => document.querySelector(s);
@@ -198,6 +198,7 @@ function loadSave() {
     state.laps = s.laps | 0;
     state.bestLap = s.bestLap | 0;
     state.topLaps = Array.isArray(s.topLaps) ? s.topLaps.filter(function (n) { return typeof n === 'number' && n > 0; }).slice(0, 3) : [];
+    state.bestCombo = s.bestCombo | 0;
     lapStartClock = state.clock;
     if (s.trip && typeof s.trip === 'object') {
       state.trip = { dropped: s.trip.dropped | 0, tips: s.trip.tips | 0, stops: s.trip.stops | 0 };
@@ -211,7 +212,7 @@ function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       x: bus.pos.x, z: bus.pos.z, yaw: bus.yaw,
-      pax: state.pax, clock: state.clock, served: state.served, cam: state.cam, stationIdx: state.stationIdx, riders: state.riders, comfort: state.comfort, laps: state.laps, bestLap: state.bestLap, topLaps: state.topLaps, trip: state.trip
+      pax: state.pax, clock: state.clock, served: state.served, cam: state.cam, stationIdx: state.stationIdx, riders: state.riders, comfort: state.comfort, laps: state.laps, bestLap: state.bestLap, topLaps: state.topLaps, bestCombo: state.bestCombo || 0, trip: state.trip
     }));
   } catch (e) { }
 }
@@ -973,6 +974,7 @@ function openStation(st, idx) {
   if (stopGap < 3.4) {
     // كومبو الوقفات المضبوطة: كل وقفة متتالية بتزوّد المكافأة
     state.combo = (state.combo || 0) + 1;
+    state.bestCombo = Math.max(state.bestCombo || 0, state.combo);
     const comboBonus = 3 + Math.min(6, (state.combo - 1) * 2);
     earn(comboBonus, 'وقفة مضبوطة' + (state.combo > 1 ? ' (كومبو ' + state.combo + ')' : '') + ' — ' + st.name);
     toast('وقفة مضبوطة! +' + comboBonus + ' ج' + (state.combo >= 3 ? ' · كومبو ' + state.combo + ' 🔥' : ''));
@@ -1030,7 +1032,7 @@ function openStation(st, idx) {
   html += '<div class="st">إجمالي الأجرة: ' + total + ' ج · سعة العربية ' + cap + ' مكان · فاضي ' + room + '</div>';
   const tp = state.trip;
   if (tp && (tp.dropped || tp.stops)) {
-    html += '<div class="st">الرحلة: نزّلت ' + tp.dropped + ' راكب · إكراميات ' + tp.tips + ' ج · ' + tp.stops + ' وقفة · رضا ' + Math.round(state.comfort) + '%' + (state.laps ? ' · لفّات ' + state.laps : '') + (state.bestLap ? ' · أفضل لفّة ' + state.bestLap + 'د' : '') + (state.topLaps && state.topLaps.length > 1 ? ' · أحسن ٣: ' + state.topLaps.join(' · ') + 'د' : '') + '</div>';
+    html += '<div class="st">الرحلة: نزّلت ' + tp.dropped + ' راكب · إكراميات ' + tp.tips + ' ج · ' + tp.stops + ' وقفة · رضا ' + Math.round(state.comfort) + '%' + (state.laps ? ' · لفّات ' + state.laps : '') + (state.bestLap ? ' · أفضل لفّة ' + state.bestLap + 'د' : '') + (state.bestCombo > 1 ? ' · أفضل كومبو ' + state.bestCombo : '') + (state.topLaps && state.topLaps.length > 1 ? ' · أحسن ٣: ' + state.topLaps.join(' · ') + 'د' : '') + '</div>';
   }
   if (room <= 0) {
     html += '<button class="btn" id="btnBoard" disabled style="opacity:.55">الأتوبيس مليان — نزّل حد الأول</button>';
@@ -1432,7 +1434,8 @@ setInterval(function () {
     employees: ((sim.company && sim.company.employees) || []).length,
     delivered: sim.delivered || 0,
     owned: (eco.owned || []).length,
-    level: levelOf()
+    level: levelOf(),
+    combo: state.bestCombo || 0
   });
 }, 4000);
 setTimeout(function () { $('#load').classList.add('off'); }, 300);
