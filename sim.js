@@ -1,6 +1,6 @@
 // sim.js — مدن، طقس، عقود شحن، شركة وموظفين، إعدادات (المرحلة التانية/التالتة)
 import * as THREE from 'three';
-import { eco, spend, earn, saveEco, toastEco, openGarage, openShowroom, openLedger, currentVehicle, levelOf, xpToNext, goalReset } from './eco.js?v=20270102-1900';
+import { eco, spend, earn, saveEco, toastEco, openGarage, openShowroom, openLedger, currentVehicle, levelOf, xpToNext, goalReset } from './eco.js?v=20270102-2100';
 
 const KEY = 'arab-bus-sim-v1';
 
@@ -487,14 +487,20 @@ export const ACH = [
   { id: 'lap5', name: '٥ لفّات', desc: 'خلّص ٥ لفّات', target: 5, prog: function (s) { return s.laps; }, test: function (s) { return s.laps >= 5; } },
   { id: 'car2', name: 'عربية تانية', desc: 'امتلك عربيتين', target: 2, prog: function (s) { return s.owned; }, test: function (s) { return s.owned >= 2; } },
   { id: 'staff3', name: 'شركة شغّالة', desc: 'عيّن ٣ موظفين', target: 3, prog: function (s) { return s.employees; }, test: function (s) { return s.employees >= 3; } },
-  { id: 'level5', name: 'مستوى ٥', desc: 'اوصل للمستوى الخامس', target: 5, prog: function (s) { return s.level; }, test: function (s) { return s.level >= 5; } }
+  { id: 'level5', name: 'مستوى ٥', desc: 'اوصل للمستوى الخامس', target: 5, prog: function (s) { return s.level; }, test: function (s) { return s.level >= 5; } },
+  { id: 'earn5000', name: '٥٠٠٠ ج', desc: 'اكسب ٥٠٠٠ ج إجمالي', target: 5000, prog: function (s) { return s.earned; }, test: function (s) { return s.earned >= 5000; } },
+  { id: 'pax500', name: '٥٠٠ راكب', desc: 'وصّل ٥٠٠ راكب إجمالي', target: 500, prog: function (s) { return s.paxTotal; }, test: function (s) { return s.paxTotal >= 500; } },
+  { id: 'lap20', name: '٢٠ لفّة', desc: 'خلّص ٢٠ لفّة على الطريق', target: 20, prog: function (s) { return s.laps; }, test: function (s) { return s.laps >= 20; } },
+  { id: 'level10', name: 'مستوى ١٠', desc: 'اوصل للمستوى العاشر', target: 10, prog: function (s) { return s.level; }, test: function (s) { return s.level >= 10; } },
+  { id: 'contract5', name: '٥ عقود', desc: 'سلّم ٥ عقود شحن', target: 5, prog: function (s) { return s.delivered; }, test: function (s) { return s.delivered >= 5; } },
+  { id: 'combo5', name: 'كومبو ٥', desc: '٥ وقفات مضبوطة ورا بعض', target: 5, prog: function (s) { return s.combo || 0; }, test: function (s) { return (s.combo || 0) >= 5; } }
 ];
 
 export function checkAchievements(st) {
   if (!Array.isArray(sim.ach)) sim.ach = [];
   let changed = false;
   if (st && typeof st === 'object') {
-    sim.stats = { paxTotal: st.paxTotal | 0, earned: st.earned | 0, dropped: st.dropped | 0, laps: st.laps | 0, employees: st.employees | 0, delivered: st.delivered | 0, owned: st.owned | 0, level: st.level | 0 };
+    sim.stats = { paxTotal: st.paxTotal | 0, earned: st.earned | 0, dropped: st.dropped | 0, laps: st.laps | 0, employees: st.employees | 0, delivered: st.delivered | 0, owned: st.owned | 0, level: st.level | 0, combo: st.combo | 0 };
   }
   for (let i = 0; i < ACH.length; i++) {
     const a = ACH[i];
